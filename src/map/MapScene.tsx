@@ -267,11 +267,9 @@ const BIG_FLAG_VIDEOS = 5;
 function Flags({ places, byPlace, map, reduced }: { places: Place[]; byPlace: Map<string, Content[]>; map: KoreaMap; reduced: boolean }) {
   const { camera, controls } = useThree() as any;
   const [far, setFar] = useState(true);
-  const [close, setClose] = useState(false);
   useFrame(() => {
     const d = controls ? camera.position.distanceTo(controls.target) : 30;
     const f = d > CLUSTER_DIST; if (f !== far) setFar(f);
-    const c = d < 12; if (c !== close) setClose(c);
   });
   const kit = useFlagKit(reduced);
   const groups = useMemo(() => {
@@ -291,7 +289,7 @@ function Flags({ places, byPlace, map, reduced }: { places: Place[]; byPlace: Ma
     <group>
       {groups.map((g) => g.videos >= BIG_FLAG_VIDEOS && g.sgg
         ? <BigFlag key={g.key} name={g.sgg.name} places={g.places} videos={g.videos} kit={kit} />
-        : g.places.map((p) => <Flag key={p.id} place={p} count={(byPlace.get(p.id) ?? []).length} showLabel={close} kit={kit} />))}
+        : g.places.map((p) => <Flag key={p.id} place={p} count={(byPlace.get(p.id) ?? []).length} kit={kit} />))}
     </group>
   );
 }
@@ -359,7 +357,8 @@ function emblem(rec: boolean) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
-function Flag({ place, count, showLabel, kit }: { place: Place; count: number; showLabel: boolean; kit: FlagKit }) {
+/** 작은 깃발: 장소 이름은 마우스를 올렸을 때만 (겹침 방지) */
+function Flag({ place, count, kit }: { place: Place; count: number; kit: FlagKit }) {
   const [x, z] = project(place.lng, place.lat);
   const [hover, setHover] = useState(false);
   const rec = isRecorded(place);
@@ -372,7 +371,7 @@ function Flag({ place, count, showLabel, kit }: { place: Place; count: number; s
       <mesh geometry={kit.knob} material={kit.knobMat} position-y={POLE_H + .02} />
       <mesh geometry={kit.cloth} material={rec ? kit.clothOn : kit.clothOff} position-y={POLE_H - CLOTH_H / 2 - .02} castShadow />
       <mesh geometry={kit.hit} material={kit.hitMat} />
-      {(showLabel || hover) && <Html portal={labelLayer as any} position={[0, POLE_H + .38, 0]} center zIndexRange={[30, 0]}>
+      {hover && <Html portal={labelLayer as any} position={[0, POLE_H + .38, 0]} center zIndexRange={[30, 0]}>
         <button className={'pin-label' + (rec ? '' : ' pending') + (hover ? ' on' : '')} onClick={() => open()} title={place.name}>
           {rec ? '📷' : '…'} {shortName(place.name)}{count > 1 ? <em>{count}</em> : null}
         </button>
