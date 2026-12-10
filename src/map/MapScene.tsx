@@ -16,6 +16,7 @@ import { SpeechBubble } from '../three/SpeechBubble';
 import { Particles } from '../three/Particles';
 import { FallingLeaves } from '../three/FallingLeaves';
 import { toSeasonKey } from '../three/seasonProps';
+import { Sea, type Islet } from './Sea';
 import { GRASS, SeasonGrass } from './Grass';
 
 /** 라벨 DOM 은 화면 전환 시에도 남아있는 별도 레이어에 렌더 (Canvas 언마운트 순서 문제 방지) */
@@ -64,6 +65,8 @@ function World({ filter, onEnterStation, apiRef }: { filter: string; onEnterStat
   const activeRegions = useMemo(() => new Set(data.places.filter(isRecorded).map((p) => p.regionCode)), [data]);
   const b = data.site.exhibitionBuilding;
   const stationPos = project(b.lng, b.lat);
+  // 바다 거품이 둘러쌀 작은 섬: 전시관 섬, 지도 호랑이 섬
+  const islets = useMemo<Islet[]>(() => [{ x: stationPos[0], z: stationPos[1], rx: 2.05, rz: 2.05 * .76 }, { x: 8.3, z: 5.2, rx: 1.45, rz: 1.45 }], [stationPos[0], stationPos[1]]);
 
   return (
     <>
@@ -75,7 +78,7 @@ function World({ filter, onEnterStation, apiRef }: { filter: string; onEnterStat
       />
       <ambientLight intensity={.25} />
       <Desk />
-      <Sea />
+      <Sea provinces={provinces} islets={islets} season={toSeasonKey(season.id)} reduced={reduced} />
       {provinces && <Land provinces={provinces} active={activeRegions} seasonLand={GRASS[toSeasonKey(season.id)].land} paleLand={GRASS[toSeasonKey(season.id)].landPale} winter={winter} />}
       {provinces && <SeasonGrass provinces={provinces} active={activeRegions} season={toSeasonKey(season.id)} dense={quality === 'high'} reduced={reduced} />}
       <Clouds reduced={reduced} />
@@ -151,25 +154,6 @@ function Desk() {
       <mesh position={[0, -.14, 0]} receiveShadow castShadow><boxGeometry args={[39, .2, 35]} /><meshStandardMaterial color="#d9c6a2" roughness={1} /></mesh>
     </group>
   );
-}
-
-function Sea() {
-  const mat = useMemo(() => {
-    const m = new THREE.MeshStandardMaterial({ color: '#9fc6c8', roughness: .55, metalness: 0, transparent: true, opacity: .96 });
-    m.onBeforeCompile = (sh) => {
-      sh.uniforms.uTime = { value: 0 }; (m as any).userData.shader = sh;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvW = (modelMatrix * vec4(transformed,1.0)).xyz;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float uTime;')
-        .replace('#include <color_fragment>', `#include <color_fragment>
-          float w = sin(vW.x*1.7 + uTime*.6 + sin(vW.z*1.3+uTime*.4)*1.5) * sin(vW.z*2.1 - uTime*.5);
-          diffuseColor.rgb += smoothstep(.82,.98,w) * .12;
-          float edge = smoothstep(16.0, 19.0, max(abs(vW.x), abs(vW.z)*1.12));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.84,.9,.86), edge*.6);`);
-    };
-    return m;
-  }, []);
-  useFrame((s) => { const sh = (mat as any).userData.shader; if (sh) sh.uniforms.uTime.value = s.clock.elapsedTime; });
-  return <mesh rotation-x={-Math.PI / 2} position-y={SEA_Y} receiveShadow material={mat}><planeGeometry args={[38, 34]} /></mesh>;
 }
 
 function Land({ provinces, active, seasonLand, paleLand, winter }: { provinces: Province[]; active: Set<string>; seasonLand: string; paleLand: string; winter: boolean }) {
