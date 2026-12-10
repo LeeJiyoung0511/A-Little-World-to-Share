@@ -1,8 +1,9 @@
 import { useT } from '../data/texts';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useData, useSeason } from '../data/context';
 import { computeStats } from '../data/derive';
-import { openModal, settingsStore, useStore } from '../data/store';
+import { appStore, focusRegion, openModal, settingsStore, useStore } from '../data/store';
+import { DistrictList, districtSummary } from './Modals';
 import type { MapApi } from '../map/MapScene';
 import { TopBar } from './App';
 import { GRASS } from '../map/Grass';
@@ -16,10 +17,12 @@ export function MapOverlay({ filter, setFilter, api }: { filter: string; setFilt
   const t = useT();
   const [panelOpen, setPanelOpen] = useState(() => window.innerWidth > 760);
   const used = useMemo(() => new Set(d.contents.map((c) => c.category)), [d]);
+  const focusOn = useStore(appStore, (s) => !!s.focus);
   return (
     <>
       <TopBar mode="map" />
-      <aside className={'journal' + (panelOpen ? '' : ' closed')} aria-label="나의 여행 지도">
+      <FocusPanel />
+      <aside className={'journal' + (panelOpen ? '' : ' closed') + (focusOn ? ' focus-hide' : '')} aria-label="나의 여행 지도">
         <button className="journal-toggle" onClick={() => setPanelOpen(!panelOpen)} aria-expanded={panelOpen}>{panelOpen ? '‹' : '📖'}</button>
         <div className="journal-in">
           <div className="eyebrow">{t('map.eyebrow')} · {season.label}{event ? ` · ${event.label}` : ''}</div>
@@ -67,5 +70,33 @@ export function MapOverlay({ filter, setFilter, api }: { filter: string; setFilt
         </div>
       )}
     </>
+  );
+}
+
+/** 지역 강조: 떠오른 시·군·구 옆에 장소·영상 목록 */
+function FocusPanel() {
+  const d = useData();
+  const focus = useStore(appStore, (s) => s.focus);
+  const modalOpen = useStore(appStore, (s) => !!s.modal);
+  useEffect(() => {
+    if (!focus) return;
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !appStore.get().modal) focusRegion(null); };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [focus]);
+  if (!focus) return null;
+  const { places, total } = districtSummary(d, focus.placeIds);
+  return (
+    <aside className={'focus-panel' + (modalOpen ? ' behind' : '')} aria-label={`${focus.name} 장소 목록`}>
+      <header>
+        <div>
+          <div className="eyebrow">{focus.region}</div>
+          <h2>{focus.name}</h2>
+          <p className="muted small">장소 {places.length}곳 · 영상 {total}편</p>
+        </div>
+        <button className="btn" onClick={() => focusRegion(null)} aria-label="지도로 돌아가기">✕</button>
+      </header>
+      <div className="focus-list"><DistrictList placeIds={focus.placeIds} /></div>
+    </aside>
   );
 }

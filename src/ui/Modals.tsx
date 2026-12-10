@@ -177,13 +177,28 @@ function PlaceCard({ id }: { id: string }) {
 /** 큰 깃발(영상 5편 이상 시·군·구): 장소별 영상 목록 */
 function DistrictCard({ name, placeIds }: { name: string; placeIds: string[] }) {
   const d = useData();
+  const { places, total } = districtSummary(d, placeIds);
+  return (
+    <Shell title={name} eyebrow={`${places[0]?.region ?? ''} · 장소 ${places.length}곳 · 영상 ${total}편`}>
+      <DistrictList placeIds={placeIds} />
+    </Shell>
+  );
+}
+/** 시·군·구 장소 (기록된 곳 먼저) + 게시 영상 수 */
+export function districtSummary(d: ReturnType<typeof useData>, placeIds: string[]) {
   const byPlace = contentsByPlace(d);
   const places = placeIds.map((id) => d.places.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p)
     .sort((a, b) => Number(isRecorded(b)) - Number(isRecorded(a)));
   // 깃발과 같은 기준: 게시된 영상만 셈
   const total = new Set(places.flatMap((p) => (byPlace.get(p.id) ?? []).filter((c) => c.status === 'published' && hasVideo(c)).map((c) => c.id))).size;
+  return { places, total, byPlace };
+}
+/** 시·군·구 장소별 영상 목록 (큰 깃발 창·지역 강조 패널 공용) */
+export function DistrictList({ placeIds }: { placeIds: string[] }) {
+  const d = useData();
+  const { places, byPlace } = districtSummary(d, placeIds);
   return (
-    <Shell title={name} eyebrow={`${places[0]?.region ?? ''} · 장소 ${places.length}곳 · 영상 ${total}편`}>
+    <>
       {places.map((p) => {
         const list = byPlace.get(p.id) ?? [];
         return (
@@ -199,7 +214,7 @@ function DistrictCard({ name, placeIds }: { name: string; placeIds: string[] }) 
           </section>
         );
       })}
-    </Shell>
+    </>
   );
 }
 

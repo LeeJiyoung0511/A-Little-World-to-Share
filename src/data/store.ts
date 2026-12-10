@@ -52,8 +52,11 @@ export interface AppState {
   mapView: MapView | null;
   stationZone: string | null;
   toast: string | null;
+  /** 지도에서 크게 띄워 보는 시·군·구 */
+  focus: null | { code: string; name: string; region: string; placeIds: string[] };
 }
-export const appStore = createStore<AppState>({ modal: null, videoPlaying: false, mapView: null, stationZone: null, toast: null });
+export const appStore = createStore<AppState>({ modal: null, videoPlaying: false, mapView: null, stationZone: null, toast: null, focus: null });
+export const focusRegion = (f: AppState['focus']) => appStore.set({ focus: f });
 export const openModal = (m: AppState['modal']) => appStore.set({ modal: m });
 export const closeModal = () => appStore.set({ modal: null, videoPlaying: false });
 let toastTimer = 0;
