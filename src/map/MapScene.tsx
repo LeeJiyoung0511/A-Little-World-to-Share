@@ -304,7 +304,8 @@ function useFlagKit(reduced: boolean) {
     const cloth = new THREE.PlaneGeometry(CLOTH_W, CLOTH_H, 10, 4); cloth.translate(CLOTH_W / 2, 0, 0);
     const pole = new THREE.CylinderGeometry(.014, .018, POLE_H, 8); pole.translate(0, POLE_H / 2, 0);
     const knob = new THREE.SphereGeometry(.032, 12, 8);
-    const hit = new THREE.BoxGeometry(CLOTH_W + .12, POLE_H + .1, .2); hit.translate(CLOTH_W / 2 - .03, POLE_H / 2, 0);
+    // 깃발이 작아도 마우스를 올리기 쉽도록 보이지 않는 판정 상자는 넉넉하게
+    const hit = new THREE.BoxGeometry(CLOTH_W + .3, POLE_H + .2, .4); hit.translate(CLOTH_W / 2 - .05, POLE_H / 2, 0);
     const clothMat = (rec: boolean) => {
       const m = new THREE.MeshStandardMaterial({ map: emblem(rec), side: THREE.DoubleSide, roughness: .85 });
       m.onBeforeCompile = (sh) => {
@@ -365,7 +366,7 @@ function Flag({ place, count, kit }: { place: Place; count: number; kit: FlagKit
   const yaw = useMemo(() => { let h = 0; for (const ch of place.id) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((h % 100) / 100) * .5; }, [place.id]);
   const open = (e?: ThreeEvent<MouseEvent>) => { e?.stopPropagation(); if (e && e.delta > 6) return; openModal({ type: 'place', placeId: place.id }); };
   return (
-    <group position={[x, LAND_H + .04, z]} rotation-y={yaw} scale={hover ? .82 : .6} onClick={open}
+    <group position={[x, LAND_H + .04, z]} rotation-y={yaw} scale={hover ? .6 : .4} onClick={open}
       onPointerOver={(e) => { e.stopPropagation(); setHover(true); document.body.style.cursor = 'pointer'; }} onPointerOut={() => { setHover(false); document.body.style.cursor = ''; }}>
       <mesh geometry={kit.pole} material={kit.poleMat} castShadow />
       <mesh geometry={kit.knob} material={kit.knobMat} position-y={POLE_H + .02} />
@@ -441,7 +442,7 @@ function BigFlag({ name, places, videos, kit }: { name: string; places: Place[];
   const rec = places.some(isRecorded);
   const open = (e?: ThreeEvent<MouseEvent>) => { e?.stopPropagation(); if (e && e.delta > 6) return; openModal({ type: 'district', name, placeIds: places.map((p) => p.id) }); };
   return (
-    <group position={[x, LAND_H + .04, z]} scale={hover ? 1.3 : 1.12} onClick={open}
+    <group position={[x, LAND_H + .04, z]} scale={hover ? .98 : .82} onClick={open}
       onPointerOver={(e) => { e.stopPropagation(); setHover(true); document.body.style.cursor = 'pointer'; }} onPointerOut={() => { setHover(false); document.body.style.cursor = ''; }}>
       <mesh geometry={kit.pole} material={kit.poleMat} castShadow />
       <mesh geometry={kit.knob} material={kit.knobMat} position-y={POLE_H + .02} />
