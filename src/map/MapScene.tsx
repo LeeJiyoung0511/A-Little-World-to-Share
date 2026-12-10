@@ -284,7 +284,7 @@ function Flags({ places, byPlace, map, reduced }: { places: Place[]; byPlace: Ma
       return { key, ...g, videos: vids.size };
     });
   }, [places, byPlace, map]);
-  if (far) return null;
+  if (far) return <RegionCounts places={places} map={map} />;
   return (
     <group>
       {groups.map((g) => g.videos >= BIG_FLAG_VIDEOS && g.sgg
@@ -364,7 +364,7 @@ function Flag({ place, count, showLabel, kit }: { place: Place; count: number; s
   const yaw = useMemo(() => { let h = 0; for (const ch of place.id) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((h % 100) / 100) * .5; }, [place.id]);
   const open = (e?: ThreeEvent<MouseEvent>) => { e?.stopPropagation(); if (e && e.delta > 6) return; openModal({ type: 'place', placeId: place.id }); };
   return (
-    <group position={[x, LAND_H + .04, z]} rotation-y={yaw} scale={hover ? 1.3 : 1} onClick={open}
+    <group position={[x, LAND_H + .04, z]} rotation-y={yaw} scale={hover ? .82 : .6} onClick={open}
       onPointerOver={(e) => { e.stopPropagation(); setHover(true); document.body.style.cursor = 'pointer'; }} onPointerOut={() => { setHover(false); document.body.style.cursor = ''; }}>
       <mesh geometry={kit.pole} material={kit.poleMat} castShadow />
       <mesh geometry={kit.knob} material={kit.knobMat} position-y={POLE_H + .02} />
@@ -378,6 +378,58 @@ function Flag({ place, count, showLabel, kit }: { place: Place; count: number; s
     </group>
   );
 }
+/** 멀리서: 시·도별 장소 수 (인천·서울·경기처럼 붙어 있어도 따로, 이름표가 겹치지 않게 벌려 놓고 실선으로 연결) */
+function RegionCounts({ places, map }: { places: Place[]; map: KoreaMap }) {
+  const items = useMemo(() => {
+    const m = new Map<string, { pts: [number, number][]; n: number; rec: number }>();
+    for (const p of places) {
+      const [x, z] = project(p.lng, p.lat); const code = sggAt(x, z, map.sggs)?.sido ?? p.regionCode;
+      if (!m.has(code)) m.set(code, { pts: [], n: 0, rec: 0 });
+      const g = m.get(code)!; g.pts.push([x, z]); g.n++; if (isRecorded(p)) g.rec++;
+    }
+    const SHORT: Record<string, string> = { 충청북도: '충북', 충청남도: '충남', 경상북도: '경북', 경상남도: '경남', 경기도: '경기', 전남광주통합특별시: '전남광주' };
+    const short = (n: string) => SHORT[n] ?? n.replace(/(특별자치도|특별자치시|광역시|특별시)$/, '');
+    const list = [...m.entries()].map(([code, g]) => {
+      const x = g.pts.reduce((s, p) => s + p[0], 0) / g.n, z = g.pts.reduce((s, p) => s + p[1], 0) / g.n;
+      return { code, name: short(map.provinces.find((p) => p.code === code)?.name ?? code), n: g.n, rec: g.rec, x, z, lx: x, lz: z };
+    }).sort((a, b) => b.n - a.n);
+    // 이름표끼리 가까우면 장소가 적은 쪽을 동쪽(바다 반대편)으로 밀어냄. 모든 이름표는 서쪽 전시관 표지판을 피해 살짝 동쪽에 둠
+    const MIN = 3.4;
+    for (const c of list) c.lx += 1.3;
+    for (let it = 0; it < 80; it++) for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j]; let dx = b.lx - a.lx, dz = (b.lz - a.lz) * 1.8; const d = Math.hypot(dx, dz);
+      if (d >= MIN) continue;
+      dx = d > 1e-3 ? dx / d : 0; dz = d > 1e-3 ? dz / d : 0;
+      dx = dx * .5 + .5; dz *= .5; const k = Math.hypot(dx, dz) || 1;
+      b.lx += (dx / k) * (MIN - d) * .5; b.lz += (dz / k) * (MIN - d) * .5;
+    }
+    return list;
+  }, [places, map]);
+  const H = 1.5;
+  return (
+    <group>
+      {items.map((c) => {
+        const moved = Math.hypot(c.lx - c.x, c.lz - c.z) > .15;
+        const stem = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(c.x, LAND_H + .05, c.z), new THREE.Vector3(c.lx, LAND_H + H - .25, c.lz)]);
+        return (
+          <group key={c.code}>
+            <lineSegments geometry={stem}><lineBasicMaterial color={c.rec ? '#c98d3b' : '#a9a58f'} transparent opacity={moved ? .85 : .6} /></lineSegments>
+            <mesh position={[c.x, LAND_H + .06, c.z]} rotation-x={-Math.PI / 2}><circleGeometry args={[.09, 16]} /><meshBasicMaterial color={c.rec ? '#c98d3b' : '#a9a58f'} /></mesh>
+            <Html portal={labelLayer as any} position={[c.lx, LAND_H + H, c.lz]} center zIndexRange={[30, 0]}>
+              <button className={'cluster' + (c.rec ? '' : ' pending')} onClick={() => {
+                const t = new THREE.Vector3(c.x, 0, c.z);
+                window.dispatchEvent(new CustomEvent('map-fly', { detail: { p: t.clone().add(new THREE.Vector3(0, 13, 10)), t } }));
+              }}>
+                <b>{c.n}</b><span>{c.name}</span>
+              </button>
+            </Html>
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
 /** 영상이 많은 시·군·구: 큰 깃발 하나 + 이름·영상 수, 누르면 그 지역 장소 목록 */
 function BigFlag({ name, places, videos, kit }: { name: string; places: Place[]; videos: number; kit: FlagKit }) {
   const [hover, setHover] = useState(false);
@@ -386,7 +438,7 @@ function BigFlag({ name, places, videos, kit }: { name: string; places: Place[];
   const rec = places.some(isRecorded);
   const open = (e?: ThreeEvent<MouseEvent>) => { e?.stopPropagation(); if (e && e.delta > 6) return; openModal({ type: 'district', name, placeIds: places.map((p) => p.id) }); };
   return (
-    <group position={[x, LAND_H + .04, z]} scale={hover ? 2.15 : 1.9} onClick={open}
+    <group position={[x, LAND_H + .04, z]} scale={hover ? 1.3 : 1.12} onClick={open}
       onPointerOver={(e) => { e.stopPropagation(); setHover(true); document.body.style.cursor = 'pointer'; }} onPointerOut={() => { setHover(false); document.body.style.cursor = ''; }}>
       <mesh geometry={kit.pole} material={kit.poleMat} castShadow />
       <mesh geometry={kit.knob} material={kit.knobMat} position-y={POLE_H + .02} />

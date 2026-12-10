@@ -84,6 +84,9 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border-radius: 
 .hall-label.on { transform: scale(1.08); }
 .hall-label b { display: block; font-size: 13.5px; } .hall-label small { display: block; font-size: 10.5px; opacity: .8; }
 .hall-ico { font-size: 22px; }
+.cluster { display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 999px; background: #fffaf0; border: 2px solid #e3a94f; box-shadow: var(--shadow); white-space: nowrap; font-size: 12.5px; font-weight: 600; }
+.cluster b { width: 26px; height: 26px; border-radius: 50%; background: #e3a94f; color: #fff; display: grid; place-items: center; font-size: 13px; }
+.cluster.pending { border-style: dashed; border-color: #b8b29a; } .cluster.pending b { background: #b8b29a; }
 .pin-label { white-space: nowrap; padding: 3px 9px; border-radius: 999px; background: rgba(255, 250, 240, .95); border: 1.5px solid #e3a94f; font-size: 12px; font-weight: 600; box-shadow: 0 2px 8px rgba(80, 60, 40, .2); transition: transform .15s; }
 .pin-label.pending { border-style: dashed; border-color: #b8b29a; color: #6f665a; }
 .pin-label.big { font-size: 13px; padding: 4px 11px; border-width: 2px; }
