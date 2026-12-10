@@ -92,7 +92,8 @@ npm run validate-data
 - `seasons.json`: 한국 시간 기준 월로 자동 계절(3~5 봄, 6~8 여름, 9~11 가을, 12~2 겨울). 기간 수정 가능
 - 이벤트(크리스마스 12-01~12-25 제안값)는 `compatibleSeasons` 계절에서만 표시 → 수동으로 '여름'을 골라도 크리스마스 장식이 붙지 않음. 설정에서 미리보기 가능(호환 계절로 자동 전환)
 - 지형·전시관 구조·콘텐츠는 그대로, 바뀌는 것: 지형/나무 색, 입자(꽃잎·반딧불·낙엽·눈), 산 눈덮임, 창밖 풍경, 트리·리스·전구, 호랑이 모자(산타)·스카프
-- BGM은 기본 OFF. 켜면 계절별 **자체 합성 음악**(Web Audio, 저작권 문제 없음). 실제 음원을 쓰려면 `bgm` 값을 `"audio/spring.mp3"` 같은 파일 경로로 바꾸고 `public/audio/`에 넣으면 됩니다
+- BGM은 기본 ON. 브라우저 자동재생 정책 때문에 방문자의 첫 클릭·터치·키 입력 때부터 재생되고, 상단 ♪ 버튼이나 설정에서 끌 수 있습니다(끈 상태는 저장됨)
+- 설정 → 사운드에서 '계절 테마곡'(계절마다 다른 곡) 또는 '기본 BGM'(계절과 상관없이 한 곡)을 고를 수 있습니다
 
 ## 지도 계절 잔디
 메인 지도에는 산·나무 대신 계절 땅 색 + 군데군데 무리 지은 잔디로 계절을 표현합니다 (`src/map/Grass.tsx`, 바람에 흔들림).
@@ -111,7 +112,7 @@ npm run validate-data
 사이트 안의 편집 기능은 없앴습니다. 아래 파일을 고친 뒤 다시 배포하면 됩니다.
 - **배치**: `public/data/layout.json` — 화분·조명·벤치 등 전시관 장식의 종류(type)·위치(x, z)·회전(ry)·크기(s)
 - **문구**: `site.json` `profile.json` `exhibits.json` `texts.json` (화면 문구 키 목록은 `src/data/texts.ts`)
-- **음악**: `seasons.json` 의 계절별 `bgm` (기본 합성 음악 이름 또는 `public/audio/` 안의 파일 경로)
+- **음악**: `seasons.json` 의 계절별 `bgm`, 기본곡 `basicBgm` (`public/audio/` 안의 파일 경로. piano·guitar·jazz·musicbox 를 쓰면 합성 음악)
 
 ## 계절 소품을 3D 모델(GLB)로 교체
 `site.json` → `seasonModels` 에 계절별 경로를 적으면 그 계절의 화분·가로등이 GLB 모델로 바뀝니다 (비우면 코드 생성 소품).
@@ -156,7 +157,7 @@ src/map/          메인 지도 3D 씬 (지형 압출, 숲, 산, 시군구 색�
 src/station/      전시관 3D (평면 layout.ts, 벽·소품 parts.tsx, 패널 텍스처 art.ts, 씬/플레이어)
 src/three/        공용: 절차적 텍스처, 탐험가 호랑이, 입자, 미니어처 역 건물
 src/ui/           앱/라우팅, 오버레이, 모달·영상 플레이어, 일반 포트폴리오
-src/audio/        계절 BGM 합성기
+src/audio/        BGM 재생기 (음원 파일 / 예비 합성)
 ```
 기술: React 19 + TypeScript + Vite 8 + three.js 0.187 + @react-three/fiber 9 + drei 10 (물리엔진 없이 AABB 충돌로 충분해 Rapier 미사용)
 
@@ -167,7 +168,7 @@ src/audio/        계절 BGM 합성기
 | 전시관 안 지도 시도 경계 | Natural Earth 1:10m admin-1 | 퍼블릭 도메인 |
 | 3D 모델(호랑이·역·소품·지형) | 코드로 직접 생성 | 자체 제작 |
 | 텍스처(나무·회벽·종이·카펫) | 캔버스 절차적 생성 | 자체 제작 |
-| BGM | Web Audio 실시간 합성 | 자체 제작 |
+| BGM (public/audio: 기본·봄·여름·가을·겨울) | 알리고싶음(aligosifum) 제작, Suno 생성 | 제작자 소유 — Suno 이용 약관의 상업적 이용 조건 확인 필요 |
 | 글꼴 | Gowun Batang(Google Fonts), Pretendard(jsDelivr) | SIL OFL 1.1 |
 | 참고 이미지(콘셉트 아트, Oops! Tidy Up) | 내부 참고용 | **사이트에 포함하지 않음** |
 
@@ -179,7 +180,7 @@ src/audio/        계절 BGM 합성기
 - 공모전 3건: 출품작과 공모전명은 해시태그로 확인(충남관광숏폼공모전·강화군관광숏폼공모전·신나장숏폼공모전). 수상 여부·등급·연도·상장 자료는 미확인
 - 경력 기간·업무, 지원 동기 (profile.json `career`, `motivation`), 미래관 문구 최종 확인(`visionConfirmed`)
 - 연락처 이메일, 노션 주소, 이력서 PDF (site.json `links`)
-- 전시관 건물 지도 위 위치(현재 인천 서쪽 바다 위 가상 섬 — `site.json exhibitionBuilding`), 크리스마스 기간, 실제 BGM 음원
+- 전시관 건물 지도 위 위치(현재 인천 서쪽 바다 위 가상 섬 — `site.json exhibitionBuilding`), 크리스마스 기간
 - 각 작품의 기획 의도/타깃/역할/과정/결과/배운 점
 
 ## 알려진 한계

@@ -1,6 +1,7 @@
 {
   "_comment": "계절·이벤트 설정. months 는 1~12 (한국 시간 기준 자동 적용). events 의 start/end 는 MM-DD 형식의 연간 반복 기간이며 compatibleSeasons 에 포함된 계절에서만 표시됩니다.",
   "timezone": "Asia/Seoul",
+  "basicBgm": "audio/bgm-basic.mp3",
   "seasons": [
     {
       "id": "spring",
@@ -19,7 +20,7 @@
       "land": "#b9cf9c",
       "sky": "#f6efe2",
       "sun": "#fff1d6",
-      "bgm": "piano",
+      "bgm": "audio/bgm-spring.mp3",
       "interior": {
         "leaves": [
           "#8fbf7a",
@@ -54,7 +55,7 @@
       "land": "#a9c98e",
       "sky": "#eef3ea",
       "sun": "#fff6e0",
-      "bgm": "guitar",
+      "bgm": "audio/bgm-summer.mp3",
       "interior": {
         "leaves": [
           "#5e9a58",
@@ -89,7 +90,7 @@
       "land": "#c9c48f",
       "sky": "#f7ead6",
       "sun": "#ffdfae",
-      "bgm": "jazz",
+      "bgm": "audio/bgm-autumn.mp3",
       "interior": {
         "leaves": [
           "#d8843f",
@@ -124,7 +125,7 @@
       "land": "#a3c48a",
       "sky": "#eef0ee",
       "sun": "#ffe9cc",
-      "bgm": "musicbox",
+      "bgm": "audio/bgm-winter.mp3",
       "interior": {
         "leaves": [
           "#4f7d5a",

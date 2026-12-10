@@ -83,7 +83,7 @@ export function Portfolio({ noWebGL = false }: { noWebGL?: boolean }) {
             <a className="btn" href={L.instagram} target="_blank" rel="noopener noreferrer">인스타그램 ↗</a>
           </div>
         </section>
-        <footer className="foot">지도 데이터: 통계청 SGIS 행정동 경계(공공누리 제1유형)를 vuski/admdongkor가 가공한 자료(CC BY 4.0)를 시·군·구로 병합·단순화, 전시관 지도는 Natural Earth(퍼블릭 도메인) · 3D 모델·텍스처·BGM: 사이트 자체 제작(절차적 생성)</footer>
+        <footer className="foot">지도 데이터: 통계청 SGIS 행정동 경계(공공누리 제1유형)를 vuski/admdongkor가 가공한 자료(CC BY 4.0)를 시·군·구로 병합·단순화, 전시관 지도는 Natural Earth(퍼블릭 도메인) · 3D 모델·텍스처: 사이트 자체 제작 · BGM: 알리고싶음 제작(Suno)</footer>
       </main>
     </div>
   );

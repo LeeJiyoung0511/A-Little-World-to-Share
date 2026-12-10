@@ -38,7 +38,7 @@ export type SeasonId = 'spring' | 'summer' | 'autumn' | 'winter';
 export interface SeasonInterior { leaves: string[]; flower: string; flowerKind: 'blossom' | 'hydrangea' | 'berry' | 'none'; lamp: string; lampIntensity: number; sunIntensity: number; hemi: [string, string]; exposure: number }
 export interface Season { interior?: SeasonInterior; id: SeasonId; label: string; months: number[]; particle: 'petal' | 'firefly' | 'leaf' | 'snow'; foliage: string[]; land: string; sky: string; sun: string; bgm: string }
 export interface SeasonEvent { id: string; label: string; compatibleSeasons: SeasonId[]; start: string; end: string; enabled: boolean }
-export interface SeasonConfig { timezone: string; seasons: Season[]; events: SeasonEvent[] }
+export interface SeasonConfig { timezone: string; basicBgm?: string; seasons: Season[]; events: SeasonEvent[] }
 
 /** 전시관 장식 오브젝트 (public/data/layout.json) */
 export interface DecorItem { id: string; type: string; x: number; y: number; z: number; ry: number; s: number }

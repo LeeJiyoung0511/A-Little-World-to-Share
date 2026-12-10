@@ -23,6 +23,7 @@ export interface Settings {
   seasonMode: 'auto' | 'spring' | 'summer' | 'autumn' | 'winter';
   eventMode: 'auto' | 'off' | string; // 'auto' = 날짜 기준, 'off', 또는 이벤트 id 미리보기
   sound: boolean; volume: number;
+  bgmMode: 'season' | 'basic'; // 'season' = 계절 테마곡, 'basic' = 기본 BGM
   quality: 'high' | 'low';
   particles: boolean;
   reducedMotion: boolean;
@@ -33,11 +34,11 @@ const SETTINGS_KEY = 'aligo-settings-v1';
 const prefersReduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isMobile = typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
 const defaults: Settings = {
-  seasonMode: 'auto', eventMode: 'auto', sound: false, volume: 0.5,
+  seasonMode: 'auto', eventMode: 'auto', sound: true, volume: 0.5, bgmMode: 'season',
   quality: isMobile ? 'low' : 'high', particles: !prefersReduced, reducedMotion: prefersReduced, tutorialSeen: false, stationHelpSeen: false,
 };
 function loadSettings(): Settings {
-  try { return { ...defaults, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'), sound: false }; } catch { return defaults; }
+  try { return { ...defaults, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') }; } catch { return defaults; }
 }
 // 음악은 자동재생 정책에 따라 매 방문 OFF 로 시작합니다(설정값 중 볼륨만 유지).
 export const settingsStore = createStore<Settings>(loadSettings());

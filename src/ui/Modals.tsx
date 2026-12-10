@@ -318,7 +318,11 @@ function Settings() {
         </fieldset>
         <fieldset>
           <legend>사운드</legend>
-          <label className="row"><input type="checkbox" checked={s.sound} onChange={(e) => set({ sound: e.target.checked })} /> 계절 BGM 켜기 <small>(기본 OFF · 영상 재생 중 자동 감소)</small></label>
+          <label className="row"><input type="checkbox" checked={s.sound} onChange={(e) => set({ sound: e.target.checked })} /> BGM 켜기 <small>(기본 ON · 영상 재생 중 자동 감소)</small></label>
+          <div className="seg">
+            <button aria-pressed={s.bgmMode === 'season'} onClick={() => set({ bgmMode: 'season' })}>계절 테마곡 ({season.label})</button>
+            <button aria-pressed={s.bgmMode === 'basic'} onClick={() => set({ bgmMode: 'basic' })}>기본 BGM</button>
+          </div>
           <label className="row">음량 <input type="range" min={0} max={1} step={.05} value={s.volume} onChange={(e) => set({ volume: Number(e.target.value) })} aria-label="음량" /></label>
         </fieldset>
         <fieldset>

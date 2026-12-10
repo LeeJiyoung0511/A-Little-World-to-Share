@@ -1,7 +1,7 @@
 
 /**
- * 계절 BGM — 외부 음원 없이 Web Audio 로 실시간 합성하는 오리지널 잔잔한 루프.
- * (실제 음원이 정해지면 seasons.json 의 bgm 값을 파일 경로(mp3 등)로 바꾸면 그 파일을 재생합니다)
+ * BGM — seasons.json 의 bgm / basicBgm 이 파일 경로(mp3 등)면 그 파일을 반복 재생합니다.
+ * 파일 대신 piano·guitar·jazz·musicbox 를 쓰면 Web Audio 로 합성한 잔잔한 루프를 재생합니다(예비용).
  */
 type Style = 'piano' | 'guitar' | 'jazz' | 'musicbox';
 const PROG: Record<Style, number[][]> = {
@@ -57,7 +57,19 @@ class Bgm {
     const url = path;
     if (!this.on) return;
     if (!this.fileEl || this.current !== path) { this.stopFile(); this.current = path; this.fileEl = new Audio(url); this.fileEl.loop = true; }
-    this.applyGain(); this.fileEl.play().catch(() => {});
+    this.applyGain();
+    this.fileEl.play().catch(() => this.waitForGesture());
+  }
+  /** 브라우저 자동재생 차단 시: 방문자의 첫 클릭·터치·키 입력 때 재생 시작 */
+  private waiting = false;
+  private waitForGesture() {
+    if (this.waiting) return; this.waiting = true;
+    const go = () => {
+      this.waiting = false; ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => window.removeEventListener(ev, go, true));
+      if (this.on && this.fileEl) this.fileEl.play().catch(() => this.waitForGesture());
+      if (this.on && this.ctx) this.ctx.resume().catch(() => {});
+    };
+    ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => window.addEventListener(ev, go, true));
   }
   /** 같은 경로의 파일이 바뀌었을 때 다시 불러오기 */
   reload() { const p = this.current; this.stopFile(); this.current = ''; if (this.on && p) this.playFile(p); }

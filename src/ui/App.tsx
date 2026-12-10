@@ -77,14 +77,18 @@ function MapView() {
   );
 }
 
-/** BGM: 기본 OFF, 켜면 계절 음원, 영상 재생 중 감소 */
+/** BGM: 기본 ON(첫 클릭부터 재생, 상단 버튼으로 끄기), 계절 테마곡 또는 기본곡, 영상 재생 중 감소 */
 function useAudio() {
   const sound = useStore(settingsStore, (s) => s.sound);
   const volume = useStore(settingsStore, (s) => s.volume);
   const playing = useStore(appStore, (s) => s.videoPlaying);
   const contentOpen = useStore(appStore, (s) => s.modal?.type === 'content');
+  const bgmMode = useStore(settingsStore, (s) => s.bgmMode);
+  const d = useData();
   const { season } = useSeason();
-  useEffect(() => { if (sound) bgm.start(season.bgm); else bgm.stop(); }, [sound, season.bgm]);
+  // 기본 BGM 을 고르면 계절과 상관없이 기본곡, 아니면 계절 테마곡
+  const track = bgmMode === 'basic' && d.seasons.basicBgm ? d.seasons.basicBgm : season.bgm;
+  useEffect(() => { if (sound) bgm.start(track); else bgm.stop(); }, [sound, track]);
   useEffect(() => { bgm.setVolume(volume); }, [volume]);
   useEffect(() => { bgm.duck(playing && contentOpen); }, [playing, contentOpen]);
 }
