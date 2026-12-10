@@ -100,7 +100,6 @@ export function TopBar({ mode }: { mode: 'map' | 'station' | 'page' }) {
         <span><b>{d.site.siteName}</b><small>{d.site.siteNameEn} · {d.site.handle}</small></span>
       </a>
       <nav className="top-actions" aria-label="주요 메뉴">
-        {mode !== 'station' && <a className="pill primary" href="#/station">{t('nav.recruit')}</a>}
         {mode === 'station' && <a className="pill primary" href="#/">{t('nav.back')}</a>}
         {/* 노션 주소(site.json links.notion)가 있으면 노션으로, 아직 없으면 사이트 안 포트폴리오 페이지로 */}
         {d.site.links.notion

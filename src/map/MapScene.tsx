@@ -1,3 +1,4 @@
+import { useT } from '../data/texts';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Html, MapControls } from '@react-three/drei';
@@ -244,11 +245,18 @@ function Clouds({ reduced }: { reduced: boolean }) {
 }
 
 function ExhibitionHall({ onEnter, christmas, winter }: { onEnter: () => void; christmas: boolean; winter: boolean }) {
+  const t = useT();
   const [hover, setHover] = useState(false);
   useEffect(() => { document.body.style.cursor = hover ? 'pointer' : ''; return () => { document.body.style.cursor = ''; }; }, [hover]);
   return (
     <group onClick={(e) => { e.stopPropagation(); if (e.delta > 6) return; onEnter(); }} onPointerOver={(e) => { e.stopPropagation(); setHover(true); }} onPointerOut={() => setHover(false)}>
       <StationBuilding christmas={christmas} winter={winter} hovered={hover} />
+      <Html portal={labelLayer as any} position={[0, 2.85, 0]} center zIndexRange={[20, 0]}>
+        <button className={'hall-label' + (hover ? ' on' : '')} onClick={onEnter}>
+          <span className="hall-ico" aria-hidden>🚉</span>
+          <span><b>{t('map.hall.title')}</b>{t('map.hall.sub') ? <small>{t('map.hall.sub')}</small> : null}</span>
+        </button>
+      </Html>
     </group>
   );
 }
