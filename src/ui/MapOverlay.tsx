@@ -1,0 +1,70 @@
+import { useT } from '../data/texts';
+import { useMemo, useState } from 'react';
+import { useData, useSeason } from '../data/context';
+import { computeStats } from '../data/derive';
+import { openModal, settingsStore, useStore } from '../data/store';
+import type { MapApi } from '../map/MapScene';
+import { TopBar } from './App';
+import { GRASS } from '../map/Grass';
+import { toSeasonKey } from '../three/seasonProps';
+
+export function MapOverlay({ filter, setFilter, api }: { filter: string; setFilter: (f: string) => void; api: React.MutableRefObject<MapApi | null> }) {
+  const d = useData();
+  const st = useMemo(() => computeStats(d), [d]);
+  const { season, event } = useSeason();
+  const tutorialSeen = useStore(settingsStore, (s) => s.tutorialSeen);
+  const t = useT();
+  const [panelOpen, setPanelOpen] = useState(() => window.innerWidth > 760);
+  const used = useMemo(() => new Set(d.contents.map((c) => c.category)), [d]);
+  return (
+    <>
+      <TopBar mode="map" />
+      <aside className={'journal' + (panelOpen ? '' : ' closed')} aria-label="나의 여행 지도">
+        <button className="journal-toggle" onClick={() => setPanelOpen(!panelOpen)} aria-expanded={panelOpen}>{panelOpen ? '‹' : '📖'}</button>
+        <div className="journal-in">
+          <div className="eyebrow">{t('map.eyebrow')} · {season.label}{event ? ` · ${event.label}` : ''}</div>
+          <h1>{d.site.tagline}</h1>
+          <p className="muted small">{d.site.brandLine}</p>
+          <div className="stats" aria-label="데이터 자동 집계">
+            <div><b>{st.places}</b><span>{t('map.stat.places')}</span></div>
+            <div><b>{st.videos}</b><span>{t('map.stat.videos')}</span></div>
+            <div><b>{st.districts}</b><span>{t('map.stat.districts')}</span></div>
+          </div>
+          {st.pending > 0 && <p className="tiny muted">{t('map.pending', { n: st.pending })}</p>}
+          <div className="filters" role="group" aria-label="카테고리 필터">
+            <button aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>{t('map.filter.all')}</button>
+            {d.site.categories.filter((c) => used.has(c.id)).map((c) => (
+              <button key={c.id} aria-pressed={filter === c.id} onClick={() => setFilter(c.id)}><i style={{ background: c.color }} />{c.label}</button>
+            ))}
+          </div>
+          <ul className="legend">
+            <li><span className="lg pin" /> {t('map.legend.recorded')}</li>
+            <li><span className="lg pin pending" /> {t('map.legend.pending')}</li>
+            <li><span className="lg land" style={{ background: GRASS[toSeasonKey(season.id)].land, borderColor: '#9a9a8a' }} /> {t('map.legend.land')}</li>
+            <li><span className="lg land empty" style={{ background: GRASS[toSeasonKey(season.id)].landPale }} /> {t('map.legend.empty')}</li>
+            <li><span className="lg hall">🚉</span> {t('map.legend.hall')}</li>
+          </ul>
+        </div>
+      </aside>
+      <div className="map-ctrl" role="group" aria-label="지도 조작">
+        <button onClick={() => api.current?.zoom(.7)} aria-label="확대">＋</button>
+        <button onClick={() => api.current?.zoom(1.4)} aria-label="축소">－</button>
+        <button onClick={() => api.current?.home()} aria-label="전체 보기">⌂</button>
+      </div>
+      {!tutorialSeen && (
+        <div className="tip" role="note">
+          <span className="tip-tiger" aria-hidden>🐯</span>
+          <div>
+            <b>{t('map.tip.title')}</b>
+            <p>{t('map.tip.body')}</p>
+            <div className="btn-row">
+              <a className="btn primary" href="#/station" onClick={() => settingsStore.set({ tutorialSeen: true })}>{t('map.tip.enter')}</a>
+              <button className="btn" onClick={() => openModal({ type: 'all' })}>{t('map.tip.list')}</button>
+              <button className="btn ghost" onClick={() => settingsStore.set({ tutorialSeen: true })}>닫기</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

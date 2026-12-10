@@ -1,0 +1,203 @@
+{
+ "_comment": "전시관 장식 오브젝트 배치. x·z 좌표를 고쳐 옮기거나 항목을 추가·삭제할 수 있습니다. type: pot(화분) potTall(큰 화분) lamp(가로등) lampLit(불 켜진 가로등) bench(벤치) suitcase suitcaseGreen(여행 가방) globeCase(지구본+가방) trophy(트로피 받침) planDesk(기획 노트 책상) cabbageCrate(배추 상자) xmasTree(크리스마스 트리: 크리스마스 기간에만 보임). ry=회전(라디안), s=크기 배율",
+ "station": [
+  {
+   "id": "potTall-1",
+   "type": "potTall",
+   "x": -5.25,
+   "y": 0,
+   "z": -11.45,
+   "ry": 0,
+   "s": 0.9
+  },
+  {
+   "id": "pot-4",
+   "type": "pot",
+   "x": 5.25,
+   "y": 0,
+   "z": -19.45,
+   "ry": 0,
+   "s": 0.9
+  },
+  {
+   "id": "potTall-5",
+   "type": "potTall",
+   "x": -5.25,
+   "y": 0,
+   "z": -27.45,
+   "ry": 0,
+   "s": 0.9
+  },
+  {
+   "id": "pot-8",
+   "type": "pot",
+   "x": 5.25,
+   "y": 0,
+   "z": -35.45,
+   "ry": 0,
+   "s": 0.9
+  },
+  {
+   "id": "suitcase-9",
+   "type": "suitcase",
+   "x": -4.0,
+   "y": 0,
+   "z": -2.6,
+   "ry": 0.4,
+   "s": 1
+  },
+  {
+   "id": "suitcaseGreen-10",
+   "type": "suitcaseGreen",
+   "x": -3.9,
+   "y": 0.5,
+   "z": -2.65,
+   "ry": 0.2,
+   "s": 0.85
+  },
+  {
+   "id": "bench-11",
+   "type": "bench",
+   "x": 5.4,
+   "y": 0,
+   "z": -7.4,
+   "ry": -1.5708,
+   "s": 1
+  },
+  {
+   "id": "lampLit-12",
+   "type": "lampLit",
+   "x": 6.35,
+   "y": 0,
+   "z": -5.4,
+   "ry": 3.1416,
+   "s": 1
+  },
+  {
+   "id": "potTall-13",
+   "type": "potTall",
+   "x": 6.2,
+   "y": 0,
+   "z": -10.6,
+   "ry": 0,
+   "s": 1.3
+  },
+  {
+   "id": "potTall-14",
+   "type": "potTall",
+   "x": 6.2,
+   "y": 0,
+   "z": -1.0,
+   "ry": 0,
+   "s": 1.1
+  },
+  {
+   "id": "pot-15",
+   "type": "pot",
+   "x": -6.2,
+   "y": 0,
+   "z": -1.0,
+   "ry": 0,
+   "s": 1.1
+  },
+  {
+   "id": "globeCase-16",
+   "type": "globeCase",
+   "x": 5.9,
+   "y": 0,
+   "z": -4.2,
+   "ry": 0,
+   "s": 1
+  },
+  {
+   "id": "xmasTree-17",
+   "type": "xmasTree",
+   "x": 4.6,
+   "y": 0,
+   "z": -10.6,
+   "ry": 0,
+   "s": 1
+  },
+  {
+   "id": "trophy-18",
+   "type": "trophy",
+   "x": -3,
+   "y": 0,
+   "z": -16.4,
+   "ry": 0,
+   "s": 1
+  },
+  {
+   "id": "planDesk-19",
+   "type": "planDesk",
+   "x": -3,
+   "y": 0,
+   "z": -18.7,
+   "ry": 0,
+   "s": 1
+  },
+  {
+   "id": "cabbageCrate-21",
+   "type": "cabbageCrate",
+   "x": 3.3,
+   "y": 0,
+   "z": -25.6,
+   "ry": 0,
+   "s": 1
+  },
+  {
+   "id": "suitcaseGreen-22",
+   "type": "suitcaseGreen",
+   "x": 2.5,
+   "y": 0,
+   "z": -27,
+   "ry": -0.4,
+   "s": 1
+  },
+  {
+   "id": "potTall-23",
+   "type": "potTall",
+   "x": 5.8,
+   "y": 0,
+   "z": -27.3,
+   "ry": 0,
+   "s": 1.2
+  },
+  {
+   "id": "potTall-27",
+   "type": "potTall",
+   "x": -6.2,
+   "y": 0,
+   "z": -43.3,
+   "ry": 0,
+   "s": 1.3
+  },
+  {
+   "id": "potTall-28",
+   "type": "potTall",
+   "x": 6.2,
+   "y": 0,
+   "z": -43.3,
+   "ry": 0,
+   "s": 1.3
+  },
+  {
+   "id": "suitcase-29",
+   "type": "suitcase",
+   "x": -5.8,
+   "y": 0,
+   "z": -38.2,
+   "ry": 1.2,
+   "s": 1
+  },
+  {
+   "id": "lampLit-30",
+   "type": "lampLit",
+   "x": 6.2,
+   "y": 0,
+   "z": -37.6,
+   "ry": 3.1416,
+   "s": 1
+  }
+ ]
+}

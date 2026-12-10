@@ -1,0 +1,177 @@
+{
+  "_comment": "전시관 구성. stations 순서 = 추천 관람 동선. items 의 contentId 는 contents.json 의 id 를 참조하며, 각 관에 displayOrder 순서로 벽면에 배치됩니다(관당 최대 6점, 초과분은 '전체 보기'에서 열람).",
+  "stations": [
+    {
+      "id": "departure",
+      "name": "출발역",
+      "nameEn": "Departure",
+      "subtitle": "여행의 시작 · 자기소개",
+      "color": "#e8c58a"
+    },
+    {
+      "id": "contest",
+      "name": "공모전관",
+      "nameEn": "Challenge",
+      "subtitle": "도전과 성과 · 충남 / 강화 / 신나장",
+      "color": "#d9b26a"
+    },
+    {
+      "id": "local",
+      "name": "로컬관",
+      "nameEn": "Local",
+      "subtitle": "사람과 지역을 잇는 여행 · 정읍",
+      "color": "#a8b58a"
+    },
+    {
+      "id": "incheon",
+      "name": "인천관",
+      "nameEn": "Incheon",
+      "subtitle": "일상 가까이에서 발견한 여행",
+      "color": "#aec7d2"
+    },
+    {
+      "id": "future",
+      "name": "미래관",
+      "nameEn": "Next Stop",
+      "subtitle": "아직 끝나지 않은 여행",
+      "color": "#b6abc9"
+    }
+  ],
+  "items": [
+    {
+      "id": "ex-chungnam",
+      "stationId": "contest",
+      "contentId": "contest-chungnam",
+      "displayOrder": 1,
+      "featured": true,
+      "curatorNote": ""
+    },
+    {
+      "id": "ex-ganghwa",
+      "stationId": "contest",
+      "contentId": "contest-ganghwa",
+      "displayOrder": 2,
+      "featured": true,
+      "curatorNote": ""
+    },
+    {
+      "id": "ex-sinnajang",
+      "stationId": "contest",
+      "contentId": "contest-sinnajang",
+      "displayOrder": 3,
+      "featured": true,
+      "curatorNote": ""
+    },
+    {
+      "id": "ex-halmoney",
+      "stationId": "local",
+      "contentId": "halmoney-jeongeup",
+      "displayOrder": 1,
+      "featured": true,
+      "curatorNote": "1. 정읍에 머물며 사람들과 교류"
+    },
+    {
+      "id": "ex-sannae",
+      "stationId": "local",
+      "contentId": "sannae-festival",
+      "displayOrder": 2,
+      "featured": true,
+      "curatorNote": "2. 맺은 인연이 축제 촬영으로"
+    },
+    {
+      "id": "ex-clip-c772536878",
+      "stationId": "local",
+      "contentId": "clip-c772536878",
+      "displayOrder": 3,
+      "featured": false,
+      "curatorNote": ""
+    },
+    {
+      "id": "ex-clip-e3aede84e4",
+      "stationId": "local",
+      "contentId": "clip-e3aede84e4",
+      "displayOrder": 4,
+      "featured": false,
+      "curatorNote": ""
+    },
+    {
+      "id": "ex-clip-e072f63433",
+      "stationId": "local",
+      "contentId": "clip-e072f63433",
+      "displayOrder": 5,
+      "featured": false,
+      "curatorNote": ""
+    },
+    {
+      "id": "ex-clip-1c7bfef166",
+      "stationId": "local",
+      "contentId": "clip-1c7bfef166",
+      "displayOrder": 6,
+      "featured": false,
+      "curatorNote": ""
+    },
+    {
+      "id": "ex-clip-346a00e122",
+      "stationId": "local",
+      "contentId": "clip-346a00e122",
+      "displayOrder": 7,
+      "featured": false,
+      "curatorNote": ""
+    },
+    {
+      "id": "ex-clip-b4552dda11",
+      "stationId": "incheon",
+      "contentId": "clip-b4552dda11",
+      "displayOrder": 1,
+      "featured": false,
+      "curatorNote": ""
+    },
+    {
+      "id": "ex-clip-ba9538bb58",
+      "stationId": "incheon",
+      "contentId": "clip-ba9538bb58",
+      "displayOrder": 2,
+      "featured": false,
+      "curatorNote": ""
+    },
+    {
+      "id": "ex-clip-6e4d714cf6",
+      "stationId": "incheon",
+      "contentId": "clip-6e4d714cf6",
+      "displayOrder": 3,
+      "featured": false,
+      "curatorNote": ""
+    },
+    {
+      "id": "ex-clip-66e04bb6fa",
+      "stationId": "incheon",
+      "contentId": "clip-66e04bb6fa",
+      "displayOrder": 4,
+      "featured": false,
+      "curatorNote": ""
+    },
+    {
+      "id": "ex-clip-de2a2d0540",
+      "stationId": "incheon",
+      "contentId": "clip-de2a2d0540",
+      "displayOrder": 5,
+      "featured": false,
+      "curatorNote": ""
+    },
+    {
+      "id": "ex-clip-f5e2941698",
+      "stationId": "incheon",
+      "contentId": "clip-f5e2941698",
+      "displayOrder": 6,
+      "featured": false,
+      "curatorNote": ""
+    }
+  ],
+  "localStory": [
+    "정읍 2주살이 할MONEY 1기 참여 (2026.10.19 ~ 11.01)",
+    "지역에 머물며 사람들과 교류하고 콘텐츠 제작",
+    "정읍에서 맺은 인연이 산내왕실배추 사계문화축제 촬영으로",
+    "축제(2026.11.28 ~ 29)에서 김장 체험, 배추 수확, 현장 인터뷰, 공연과 먹거리를 기록",
+    "지역 주민과의 관계가 새로운 콘텐츠와 관광 경험으로 이어지는 과정"
+  ]
+}

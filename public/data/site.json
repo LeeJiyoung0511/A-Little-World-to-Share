@@ -1,0 +1,93 @@
+{
+ "_comment": "사이트 공통 설정. 빈 문자열(\"\")인 링크는 화면에서 '준비 중'으로 표시됩니다.",
+ "brand": "알리고싶음",
+ "handle": "@aligo_sifum",
+ "siteName": "알리고 싶은 세상",
+ "siteNameEn": "A Little World to Share",
+ "tagline": "아직 끝나지 않은 여행, 앞으로 채워갈 지도.",
+ "brandLine": "내 시선으로 발견한 이색 공간과 특별한 체험을 소개합니다. 영상에서는 가고 싶게, 캡션에서는 실제로 갈 수 있게.",
+ "links": {
+  "naverClip": "https://clip.naver.com/@aligo_sifum?tab=all&filter=all",
+  "instagram": "https://www.instagram.com/aligo_sifum/",
+  "notion": "",
+  "email": "",
+  "resumePdf": ""
+ },
+ "showDraftPins": true,
+ "categories": [
+  {
+   "id": "attraction",
+   "label": "관광 명소",
+   "color": "#7fa07a"
+  },
+  {
+   "id": "festival",
+   "label": "축제",
+   "color": "#e0a95f"
+  },
+  {
+   "id": "experience",
+   "label": "이색 체험",
+   "color": "#9b8cc0"
+  },
+  {
+   "id": "food",
+   "label": "맛집·카페",
+   "color": "#d98b7a"
+  },
+  {
+   "id": "contest",
+   "label": "공모전 출품작",
+   "color": "#c9a24f"
+  }
+ ],
+ "exhibitionBuilding": {
+  "_comment": "지도 위 가상 전시관 위치(실제 시설 아님). 서해 위 별도 섬으로 배치해 실제 핀을 가리지 않습니다.",
+  "lng": 125.55,
+  "lat": 37.05
+ },
+ "mascotModels": {
+  "_comment": "계절별 호랑이 3D 모델(GLB). talk=[시작초, 끝초] 는 애니메이션에서 말하는 구간(이 구간에 말풍선 표시).",
+  "spring": "models/tiger-conductor.glb",
+  "summer": "models/tiger-conductor.glb",
+  "autumn": "models/tiger-conductor.glb",
+  "winter": "models/tiger-conductor.glb",
+  "talk": [
+   0.2,
+   4.4
+  ]
+ },
+ "seasonModels": {
+  "_comment": "계절별 소품 3D 모델(GLB). pot=화분, potLow=여러 개 놓일 때 쓰는 가벼운 버전(선택), potTall=큰 나무 화분, lamp=스탠드/가로등, lampYaw=회전 보정(라디안), wallLamp=벽 조명(액자 위·안내데스크), tree=야외 나무. lampGlow/wallLampGlow = 전구 위치(원본 모델 좌표 c)와 반지름 r: 이 구 안의 전구 색 부분이 빛납니다. halo=빛 번짐 크기, strength=세기. 비워두면 사이트 기본 소품을 사용합니다.",
+  "spring": {
+   "pot": "models/spring-pot.glb",
+   "potLow": "models/spring-pot-low.glb",
+   "potTall": "models/spring-pot-tall.glb",
+   "lamp": "models/spring-lamp.glb",
+   "lampYaw": 0,
+   "lampGlow": {
+    "c": [
+     0.03,
+     0.2,
+     0.14
+    ],
+    "r": 0.24,
+    "halo": 0.19
+   },
+   "wallLamp": "models/spring-wall-lamp.glb",
+   "wallLampGlow": {
+    "c": [
+     0.07,
+     -0.35,
+     0.38
+    ],
+    "r": 0.36,
+    "halo": 0.24
+   },
+   "tree": "models/spring-tree.glb"
+  },
+  "summer": {},
+  "autumn": {},
+  "winter": {}
+ }
+}

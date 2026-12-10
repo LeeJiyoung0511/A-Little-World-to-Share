@@ -1,0 +1,159 @@
+{
+  "_comment": "계절·이벤트 설정. months 는 1~12 (한국 시간 기준 자동 적용). events 의 start/end 는 MM-DD 형식의 연간 반복 기간이며 compatibleSeasons 에 포함된 계절에서만 표시됩니다.",
+  "timezone": "Asia/Seoul",
+  "seasons": [
+    {
+      "id": "spring",
+      "label": "봄",
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "particle": "petal",
+      "foliage": [
+        "#f2b8c6",
+        "#9fbf88",
+        "#e9a3b5"
+      ],
+      "land": "#b9cf9c",
+      "sky": "#f6efe2",
+      "sun": "#fff1d6",
+      "bgm": "piano",
+      "interior": {
+        "leaves": [
+          "#8fbf7a",
+          "#a8d08e"
+        ],
+        "flower": "#f4b6c6",
+        "flowerKind": "blossom",
+        "lamp": "#ffd8a8",
+        "lampIntensity": 0.9,
+        "sunIntensity": 2.6,
+        "hemi": [
+          "#fff6e8",
+          "#b39274"
+        ],
+        "exposure": 1.05
+      }
+    },
+    {
+      "id": "summer",
+      "label": "여름",
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "particle": "firefly",
+      "foliage": [
+        "#6f9f62",
+        "#86b06f",
+        "#5d8c57"
+      ],
+      "land": "#a9c98e",
+      "sky": "#eef3ea",
+      "sun": "#fff6e0",
+      "bgm": "guitar",
+      "interior": {
+        "leaves": [
+          "#5e9a58",
+          "#76b26a"
+        ],
+        "flower": "#9fc3ea",
+        "flowerKind": "hydrangea",
+        "lamp": "#ffe2b8",
+        "lampIntensity": 0.75,
+        "sunIntensity": 3.1,
+        "hemi": [
+          "#f4fbff",
+          "#a99477"
+        ],
+        "exposure": 1.1
+      }
+    },
+    {
+      "id": "autumn",
+      "label": "가을",
+      "months": [
+        9,
+        10,
+        11
+      ],
+      "particle": "leaf",
+      "foliage": [
+        "#d9894f",
+        "#e3b35b",
+        "#b9643f"
+      ],
+      "land": "#c9c48f",
+      "sky": "#f7ead6",
+      "sun": "#ffdfae",
+      "bgm": "jazz",
+      "interior": {
+        "leaves": [
+          "#d8843f",
+          "#e4ae52"
+        ],
+        "flower": "#b9543a",
+        "flowerKind": "none",
+        "lamp": "#ffc77a",
+        "lampIntensity": 1.05,
+        "sunIntensity": 2.3,
+        "hemi": [
+          "#ffe7c2",
+          "#a07a5a"
+        ],
+        "exposure": 1.0
+      }
+    },
+    {
+      "id": "winter",
+      "label": "겨울",
+      "months": [
+        12,
+        1,
+        2
+      ],
+      "particle": "snow",
+      "foliage": [
+        "#6f9474",
+        "#85a585",
+        "#5f8468"
+      ],
+      "land": "#a3c48a",
+      "sky": "#eef0ee",
+      "sun": "#ffe9cc",
+      "bgm": "musicbox",
+      "interior": {
+        "leaves": [
+          "#4f7d5a",
+          "#678f6c"
+        ],
+        "flower": "#c8453f",
+        "flowerKind": "berry",
+        "lamp": "#ffc06e",
+        "lampIntensity": 1.3,
+        "sunIntensity": 1.8,
+        "hemi": [
+          "#e8eef6",
+          "#9a8066"
+        ],
+        "exposure": 0.98
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "christmas",
+      "label": "크리스마스",
+      "compatibleSeasons": [
+        "winter"
+      ],
+      "start": "12-01",
+      "end": "12-25",
+      "enabled": true
+    }
+  ],
+  "_comment_interior": "interior: 전시관 실내 연출. leaves=화분 잎 색, flower=꽃/열매 색(빈 값이면 없음), flowerKind=blossom|hydrangea|berry|none, lamp=펜던트 조명 색, lampIntensity=밝기 배율, sunIntensity=창으로 드는 햇빛 세기, hemi=[하늘색, 바닥 반사색], exposure=전체 노출"
+}
