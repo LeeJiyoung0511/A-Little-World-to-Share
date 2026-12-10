@@ -22,6 +22,58 @@ export function loadProvinces(): Promise<Province[]> {
   }));
   return cached;
 }
+/** 지도용 시·도 + 시·군·구 경계 (통계청 SGIS 행정동 경계 가공본, CC BY 4.0) */
+export interface Sgg extends Province { sido: string }
+export interface KoreaMap { provinces: Province[]; sggs: Sgg[]; lines: [number, number][][] }
+let mapCached: Promise<KoreaMap> | null = null;
+export function loadKoreaMap(): Promise<KoreaMap> {
+  if (mapCached) return mapCached;
+  const conv = (ps: number[][][][]) => ps.map((poly) => poly.map((ring) => ring.map(([lng, lat]) => project(lng, lat))));
+  const make = (f: any) => {
+    const polys = conv(f.polys);
+    let best = polys[0], bestA = 0, total = 0;
+    for (const p of polys) { const a = Math.abs(ringArea(p[0])); total += a; if (a > bestA) { bestA = a; best = p; } }
+    return { code: f.code, name: f.name, nameEn: '', polys, centroid: ringCentroid(best[0]), area: total };
+  };
+  mapCached = fetch('./geo/korea-map.json').then((r) => r.json()).then((d) => ({
+    provinces: d.sido.map(make),
+    sggs: d.sgg.map((f: any) => ({ ...make(f), sido: f.sido })),
+    lines: d.lines.map((l: number[][]) => l.map(([lng, lat]) => project(lng, lat))),
+  }));
+  return mapCached;
+}
+/** 장소가 속한 시·군·구: 폴리곤 안 → 없으면(해안선 단순화로 바깥) 가장 가까운 경계점 */
+export function sggAt(x: number, z: number, sggs: Sgg[]): Sgg | null {
+  const hit = sggs.find((s) => pointInProvince(x, z, s));
+  if (hit) return hit;
+  let best: Sgg | null = null, bd = .6 * .6;
+  for (const s of sggs) for (const poly of s.polys) for (const [px, pz] of poly[0]) { const d = (px - x) ** 2 + (pz - z) ** 2; if (d < bd) { bd = d; best = s; } }
+  return best;
+}
+/** 시·군·구 윗면을 하나로 합친 평면 + 삼각형 → 시·군·구 인덱스 */
+export function sggTopGeometry(sggs: Sgg[], y: number) {
+  const pos: number[] = [], owner: number[] = [];
+  sggs.forEach((sg, si) => {
+    for (const poly of sg.polys) {
+      const outer = poly[0].map(([x, z]) => new THREE.Vector2(x, z));
+      const holes = poly.slice(1).map((h) => h.map(([x, z]) => new THREE.Vector2(x, z)));
+      const tris = THREE.ShapeUtils.triangulateShape(outer, holes);
+      const all = [...outer, ...holes.flat()];
+      for (const t of tris) { for (const k of [t[0], t[2], t[1]]) pos.push(all[k].x, y, all[k].y); owner.push(si); }
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3));
+  const n = new Float32Array(pos.length); for (let i = 1; i < n.length; i += 3) n[i] = 1;
+  g.setAttribute('normal', new THREE.BufferAttribute(n, 3));
+  return { geo: g, owner };
+}
+export function polylineSegments(lines: [number, number][][], y: number) {
+  const pts: number[] = [];
+  for (const l of lines) for (let i = 0; i < l.length - 1; i++) pts.push(l[i][0], y, l[i][1], l[i + 1][0], y, l[i + 1][1]);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); return g;
+}
 function ringArea(r: [number, number][]) { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); return a / 2; }
 function ringCentroid(r: [number, number][]): [number, number] {
   let x = 0, y = 0, a = 0;

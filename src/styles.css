@@ -60,10 +60,14 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border-radius: 
 .filters button i { width: 8px; height: 8px; border-radius: 50%; }
 .filters button[aria-pressed='true'] { background: var(--sage-dd); color: #fff; border-color: var(--sage-dd); }
 .legend { list-style: none; padding: 10px 0 0; margin: 0; border-top: 1px dashed var(--line); display: grid; gap: 6px; font-size: 12px; color: var(--muted); }
+.map-credit { margin: 8px 0 0; font-size: 10.5px; line-height: 1.45; color: var(--muted); opacity: .8; }
+.map-credit a { color: inherit; }
 .legend li { display: flex; align-items: center; gap: 8px; }
 .lg { width: 16px; height: 16px; display: inline-grid; place-items: center; flex-shrink: 0; }
-.lg.pin { background: #e3a94f; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); width: 13px; height: 13px; }
-.lg.pin.pending { background: #fdf8ec; border: 1.5px dashed #a9a58f; }
+.lg.pin { position: relative; }
+.lg.pin::before { content: ''; position: absolute; left: 3px; top: 1px; width: 2px; height: 15px; background: #7a5a3e; border-radius: 1px; }
+.lg.pin::after { content: ''; position: absolute; left: 5px; top: 1px; width: 10px; height: 7px; background: #fff6e2; border: 2px solid #e98d35; border-radius: 1px 3px 3px 1px; }
+.lg.pin.pending::after { background: #f1ede4; border: 1.5px dashed #a9a58f; }
 .lg.land { background: #b9cf9c; border-radius: 4px; border: 1px solid #7d9a6c; }
 .lg.land.empty { background: #e4e6d4; border: 1px dashed #bdbba4; }
 .lg.hall { font-size: 14px; }
@@ -80,9 +84,6 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border-radius: 
 .hall-label.on { transform: scale(1.08); }
 .hall-label b { display: block; font-size: 13.5px; } .hall-label small { display: block; font-size: 10.5px; opacity: .8; }
 .hall-ico { font-size: 22px; }
-.cluster { display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 999px; background: #fffaf0; border: 2px solid #e3a94f; box-shadow: var(--shadow); white-space: nowrap; font-size: 12.5px; font-weight: 600; }
-.cluster b { width: 26px; height: 26px; border-radius: 50%; background: #e3a94f; color: #fff; display: grid; place-items: center; font-size: 13px; }
-.cluster.pending { border-style: dashed; border-color: #b8b29a; } .cluster.pending b { background: #b8b29a; }
 .pin-label { white-space: nowrap; padding: 3px 9px; border-radius: 999px; background: rgba(255, 250, 240, .95); border: 1.5px solid #e3a94f; font-size: 12px; font-weight: 600; box-shadow: 0 2px 8px rgba(80, 60, 40, .2); transition: transform .15s; }
 .pin-label.pending { border-style: dashed; border-color: #b8b29a; color: #6f665a; }
 .pin-label.on { transform: scale(1.1); }

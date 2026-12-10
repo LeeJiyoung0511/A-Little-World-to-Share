@@ -44,6 +44,7 @@ export function MapOverlay({ filter, setFilter, api }: { filter: string; setFilt
             <li><span className="lg land empty" style={{ background: GRASS[toSeasonKey(season.id)].landPale }} /> {t('map.legend.empty')}</li>
             <li><span className="lg hall">🚉</span> {t('map.legend.hall')}</li>
           </ul>
+          <p className="map-credit">지도 경계: 통계청 SGIS 행정동 경계(공공누리 제1유형) · 가공 <a href="https://github.com/vuski/admdongkor" target="_blank" rel="noreferrer">vuski/admdongkor</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.ko" target="_blank" rel="noreferrer">CC BY 4.0</a>) · 시·군·구로 병합·단순화</p>
         </div>
       </aside>
       <div className="map-ctrl" role="group" aria-label="지도 조작">

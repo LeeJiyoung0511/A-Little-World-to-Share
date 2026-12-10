@@ -8,7 +8,7 @@ import { useData, useSeason } from '../data/context';
 import { appStore, openModal, settingsStore, useStore } from '../data/store';
 import { contentsByPlace, isRecorded } from '../data/derive';
 import type { Place } from '../data/types';
-import { LAND_H, MOUNTAINS, SEA_Y, loadProvinces, pointInProvince, project, provinceGeometry, provinceOutline, seeded, type Province } from './geo';
+import { LAND_H, SEA_Y, loadKoreaMap, polylineSegments, project, provinceGeometry, provinceOutline, sggAt, sggTopGeometry, type KoreaMap } from './geo';
 import { paper, woodFloor } from '../three/textures';
 import { StationBuilding } from '../three/StationBuilding';
 import { TigerModel } from '../three/Tiger';
@@ -49,8 +49,9 @@ function World({ filter, onEnterStation, apiRef }: { filter: string; onEnterStat
   const particles = useStore(settingsStore, (s) => s.particles);
   const quality = useStore(settingsStore, (s) => s.quality);
   const reduced = useStore(settingsStore, (s) => s.reducedMotion);
-  const [provinces, setProvinces] = useState<Province[] | null>(null);
-  useEffect(() => { loadProvinces().then(setProvinces); }, []);
+  const [map, setMap] = useState<KoreaMap | null>(null);
+  useEffect(() => { loadKoreaMap().then(setMap); }, []);
+  const provinces = map?.provinces ?? null;
   const { scene } = useThree();
   useEffect(() => { scene.background = new THREE.Color(season.sky); scene.fog = new THREE.Fog(season.sky, 55, 110); }, [season, scene]);
 
@@ -62,7 +63,14 @@ function World({ filter, onEnterStation, apiRef }: { filter: string; onEnterStat
     if (filter === 'all') return true;
     return (byPlace.get(p.id) ?? []).some((c) => c.category === filter);
   }), [data, filter, byPlace]);
-  const activeRegions = useMemo(() => new Set(data.places.filter(isRecorded).map((p) => p.regionCode)), [data]);
+  // 다녀온 시·군·구: 기록된 장소의 좌표가 속한 시·군·구 → 장소 수
+  const visited = useMemo(() => {
+    const m = new Map<string, number>();
+    if (!map) return m;
+    for (const p of data.places.filter(isRecorded)) { const [x, z] = project(p.lng, p.lat); const sg = sggAt(x, z, map.sggs); if (sg) m.set(sg.code, (m.get(sg.code) ?? 0) + 1); }
+    return m;
+  }, [map, data]);
+  const visitedSet = useMemo(() => new Set(visited.keys()), [visited]);
   const b = data.site.exhibitionBuilding;
   const stationPos = project(b.lng, b.lat);
   // 바다 거품이 둘러쌀 작은 섬: 전시관 섬, 지도 호랑이 섬
@@ -79,13 +87,13 @@ function World({ filter, onEnterStation, apiRef }: { filter: string; onEnterStat
       <ambientLight intensity={.25} />
       <Desk />
       <Sea provinces={provinces} islets={islets} season={toSeasonKey(season.id)} reduced={reduced} />
-      {provinces && <Land provinces={provinces} active={activeRegions} seasonLand={GRASS[toSeasonKey(season.id)].land} paleLand={GRASS[toSeasonKey(season.id)].landPale} winter={winter} />}
-      {provinces && <SeasonGrass provinces={provinces} active={activeRegions} season={toSeasonKey(season.id)} dense={quality === 'high'} reduced={reduced} />}
+      {map && <Land map={map} visited={visited} seasonLand={GRASS[toSeasonKey(season.id)].land} paleLand={GRASS[toSeasonKey(season.id)].landPale} />}
+      {map && <SeasonGrass provinces={map.sggs} active={visitedSet} season={toSeasonKey(season.id)} dense={quality === 'high'} reduced={reduced} />}
       <Clouds reduced={reduced} />
       <group position={[stationPos[0], SEA_Y, stationPos[1]]}>
         <ExhibitionHall onEnter={onEnterStation} christmas={christmas} winter={winter} />
       </group>
-      {provinces && <Pins places={visiblePlaces} provinces={provinces} byPlace={byPlace} />}
+      <Flags places={visiblePlaces} byPlace={byPlace} reduced={reduced} />
       <DeskProps winter={winter} christmas={christmas} reduced={reduced} />
       {particles && season.particle !== 'leaf' && <Particles kind={season.particle} count={quality === 'high' ? 380 : 160} box={[46, 16, 40]} center={[0, 8, 0]} size={season.particle === 'snow' ? .2 : .28} speed={reduced ? .4 : 1} />}
       {particles && season.particle === 'leaf' && <FallingLeaves count={quality === 'high' ? 200 : 90} box={[44, 14, 38]} center={[0, 7, 0]} size={.2} speed={reduced ? .4 : 1} />}
@@ -156,29 +164,60 @@ function Desk() {
   );
 }
 
-function Land({ provinces, active, seasonLand, paleLand, winter }: { provinces: Province[]; active: Set<string>; seasonLand: string; paleLand: string; winter: boolean }) {
+/** 땅: 시·도 입체 + 시·군·구 윗면(다녀온 곳만 계절색) + 경계선 */
+function Land({ map, visited, seasonLand, paleLand }: { map: KoreaMap; visited: Map<string, number>; seasonLand: string; paleLand: string }) {
   const pap = useMemo(() => paper(), []);
-  const items = useMemo(() => provinces.map((p) => ({ p, geo: provinceGeometry(p, LAND_H), line: provinceOutline(p, LAND_H + .05) })), [provinces]);
+  const provinces = map.provinces;
+  const items = useMemo(() => provinces.map((p) => ({ p, geo: provinceGeometry(p, LAND_H), line: provinceOutline(p, LAND_H + .052) })), [provinces]);
   const side = useMemo(() => new THREE.MeshStandardMaterial({ map: pap, color: '#efe0c4', roughness: 1 }), [pap]);
-  const [hover, setHover] = useState<string | null>(null);
+  const topMat = useMemo(() => new THREE.MeshStandardMaterial({ roughness: .95 }), []);
+  useEffect(() => { topMat.color.set(paleLand); }, [topMat, paleLand]);
+  const top = useMemo(() => sggTopGeometry(map.sggs, LAND_H + .043), [map]);
+  const innerLines = useMemo(() => polylineSegments(map.lines, LAND_H + .048), [map]);
+  const [hover, setHover] = useState<number | null>(null);
+  useEffect(() => {
+    const col = top.geo.getAttribute('color') as THREE.BufferAttribute;
+    const on = new THREE.Color(seasonLand), off = new THREE.Color(paleLand), hi = new THREE.Color('#fff3d0'), c = new THREE.Color();
+    top.owner.forEach((si, t) => {
+      const sg = map.sggs[si], v = visited.has(sg.code);
+      c.copy(v ? on : off);
+      // 이웃 시·군·구와 구분되도록 아주 살짝 다른 밝기
+      c.offsetHSL(0, 0, ((+sg.code * 7919) % 97 / 97 - .5) * (v ? .03 : .05));
+      if (si === hover) c.lerp(hi, .3);
+      for (let k = 0; k < 3; k++) col.setXYZ(t * 3 + k, c.r, c.g, c.b);
+    });
+    col.needsUpdate = true;
+  }, [top, visited, seasonLand, paleLand, hover, map]);
+  const pick = (e: ThreeEvent<PointerEvent | MouseEvent>) => (e.faceIndex == null ? null : top.owner[e.faceIndex] ?? null);
+  const hv = hover == null ? null : map.sggs[hover];
+  const sidoName = hv ? provinces.find((p) => p.code === hv.sido)?.name ?? '' : '';
+  const n = hv ? visited.get(hv.code) ?? 0 : 0;
   return (
     <group>
-      {items.map(({ p, geo, line }) => {
-        const on = active.has(p.code);
-        const top = new THREE.Color(on ? seasonLand : paleLand);
-        if (hover === p.code) top.lerp(new THREE.Color('#fff3d0'), .25);
-        return (
-          <group key={p.code}>
-            <mesh geometry={geo} castShadow receiveShadow material={[new THREE.MeshStandardMaterial({ color: top, roughness: .95 }), side]}
-              onPointerOver={(e) => { e.stopPropagation(); setHover(p.code); }} onPointerOut={() => setHover((h) => (h === p.code ? null : h))} />
-            <lineSegments geometry={line}><lineBasicMaterial color={on ? '#7d9a6c' : '#c9c8b4'} transparent opacity={.7} /></lineSegments>
-          </group>
-        );
-      })}
-      {hover && (() => { const p = provinces.find((x) => x.code === hover)!; return (
-        <Html portal={labelLayer as any} position={[p.centroid[0], LAND_H + .6, p.centroid[1]]} center style={{ pointerEvents: 'none' }} zIndexRange={[10, 0]}>
-          <div className="region-tag">{p.name}{active.has(p.code) ? '' : <small> · 아직 콘텐츠가 등록되지 않은 지역</small>}</div>
-        </Html>); })()}
+      {items.map(({ p, geo, line }) => (
+        <group key={p.code}>
+          <mesh geometry={geo} castShadow receiveShadow material={[topMat, side]} />
+          <lineSegments geometry={line}><lineBasicMaterial color="#7f8270" transparent opacity={.85} /></lineSegments>
+        </group>
+      ))}
+      <mesh geometry={top.geo} receiveShadow
+        onPointerMove={(e) => { e.stopPropagation(); const i = pick(e); if (i !== hover) setHover(i); }}
+        onPointerOut={() => setHover(null)}
+        onClick={(e) => {
+          if (e.delta > 6) return; const i = pick(e); if (i == null) return;
+          const sg = map.sggs[i]; if (!visited.has(sg.code)) return;
+          e.stopPropagation();
+          const t = new THREE.Vector3(sg.centroid[0], 0, sg.centroid[1]);
+          window.dispatchEvent(new CustomEvent('map-fly', { detail: { p: t.clone().add(new THREE.Vector3(0, 8, 6.5)), t } }));
+        }}>
+        <meshStandardMaterial vertexColors roughness={.95} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-2} side={THREE.DoubleSide} />
+      </mesh>
+      <lineSegments geometry={innerLines}><lineBasicMaterial color="#8f927c" transparent opacity={.55} /></lineSegments>
+      {hv && (
+        <Html portal={labelLayer as any} position={[hv.centroid[0], LAND_H + .6, hv.centroid[1]]} center style={{ pointerEvents: 'none' }} zIndexRange={[10, 0]}>
+          <div className="region-tag">{sidoName} {hv.name}{n ? <small> · 다녀온 곳 {n}</small> : <small> · 아직 기록이 없는 곳</small>}</div>
+        </Html>
+      )}
     </group>
   );
 }
@@ -220,8 +259,8 @@ function ExhibitionHall({ onEnter, christmas, winter }: { onEnter: () => void; c
   );
 }
 
-/** 장소 핀 + 지역 군집 */
-function Pins({ places, provinces, byPlace }: { places: Place[]; provinces: Province[]; byPlace: Map<string, any[]> }) {
+/** 장소 깃발: 멀리서는 숨기고(시·군·구 색으로 표시), 가까이 가면 호랑이 깃발이 꽂힘 */
+function Flags({ places, byPlace, reduced }: { places: Place[]; byPlace: Map<string, any[]>; reduced: boolean }) {
   const { camera, controls } = useThree() as any;
   const [far, setFar] = useState(true);
   const [close, setClose] = useState(false);
@@ -230,63 +269,92 @@ function Pins({ places, provinces, byPlace }: { places: Place[]; provinces: Prov
     const f = d > CLUSTER_DIST; if (f !== far) setFar(f);
     const c = d < 12; if (c !== close) setClose(c);
   });
-  const clusters = useMemo(() => {
-    const m = new Map<string, Place[]>();
-    for (const p of places) { if (!m.has(p.regionCode)) m.set(p.regionCode, []); m.get(p.regionCode)!.push(p); }
-    const base = [...m.entries()].map(([code, ps]) => {
-      const x = ps.reduce((s, p) => s + project(p.lng, p.lat)[0], 0) / ps.length;
-      const z = ps.reduce((s, p) => s + project(p.lng, p.lat)[1], 0) / ps.length;
-      const prov = provinces.find((pp) => pp.code === code);
-      return { code, name: prov?.name ?? ps[0].region, x, z, places: ps, recorded: ps.filter(isRecorded).length };
-    });
-    // 화면에서 겹치는 가까운 군집(예: 인천·서울·경기)은 하나로 합침
-    const SHORT: Record<string, string> = { 충청북도: '충북', 충청남도: '충남', 전라북도: '전북', 전라남도: '전남', 경상북도: '경북', 경상남도: '경남', 경기도: '경기', 강원도: '강원' };
-    const short = (n: string) => SHORT[n] ?? n.replace(/(특별자치도|특별자치시|광역시|특별시)$/, '');
-    const merged: typeof base = [];
-    for (const c of base.sort((a, b) => b.places.length - a.places.length)) {
-      const m = merged.find((o) => Math.hypot(o.x - c.x, o.z - c.z) < 2.2);
-      if (!m) { merged.push({ ...c, name: short(c.name) }); continue; }
-      const n = m.places.length + c.places.length;
-      m.x = (m.x * m.places.length + c.x * c.places.length) / n; m.z = (m.z * m.places.length + c.z * c.places.length) / n;
-      m.places = [...m.places, ...c.places]; m.recorded += c.recorded; m.name += '·' + short(c.name); m.code += '+' + c.code;
-    }
-    return merged;
-  }, [places, provinces]);
-  if (far) {
-    return (
-      <group>
-        {clusters.map((c) => (
-          <group key={c.code} position={[c.x, LAND_H, c.z]}>
-            <PinMesh recorded={c.recorded > 0} scale={1.25} />
-            <Html portal={labelLayer as any} position={[0, 1.65, 0]} center zIndexRange={[30, 0]}>
-              <button className={'cluster' + (c.recorded ? '' : ' pending')} onClick={() => {
-                const t = new THREE.Vector3(c.x, 0, c.z);
-                window.dispatchEvent(new CustomEvent('map-fly', { detail: { p: t.clone().add(new THREE.Vector3(0, 13, 10)), t } }));
-              }}>
-                <b>{c.places.length}</b><span>{c.name}</span>
-              </button>
-            </Html>
-          </group>
-        ))}
-      </group>
-    );
-  }
+  const kit = useFlagKit(reduced);
+  if (far) return null;
   return (
     <group>
-      {places.map((p) => <Pin key={p.id} place={p} count={(byPlace.get(p.id) ?? []).length} showLabel={close} />)}
+      {places.map((p) => <Flag key={p.id} place={p} count={(byPlace.get(p.id) ?? []).length} showLabel={close} kit={kit} />)}
     </group>
   );
 }
 
-function Pin({ place, count, showLabel }: { place: Place; count: number; showLabel: boolean }) {
+type FlagKit = ReturnType<typeof useFlagKit>;
+const CLOTH_W = .4, CLOTH_H = .27, POLE_H = .72;
+/** 깃발 공용 형상·재질 (모든 깃발이 공유) */
+function useFlagKit(reduced: boolean) {
+  const time = useMemo(() => ({ value: 0 }), []);
+  useFrame((s) => { if (!reduced) time.value = s.clock.elapsedTime; });
+  return useMemo(() => {
+    const cloth = new THREE.PlaneGeometry(CLOTH_W, CLOTH_H, 10, 4); cloth.translate(CLOTH_W / 2, 0, 0);
+    const pole = new THREE.CylinderGeometry(.014, .018, POLE_H, 8); pole.translate(0, POLE_H / 2, 0);
+    const knob = new THREE.SphereGeometry(.032, 12, 8);
+    const hit = new THREE.BoxGeometry(CLOTH_W + .12, POLE_H + .1, .2); hit.translate(CLOTH_W / 2 - .03, POLE_H / 2, 0);
+    const clothMat = (rec: boolean) => {
+      const m = new THREE.MeshStandardMaterial({ map: emblem(rec), side: THREE.DoubleSide, roughness: .85 });
+      m.onBeforeCompile = (sh) => {
+        sh.uniforms.uTime = time;
+        sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          float ph = modelMatrix[3].x * 1.7 + modelMatrix[3].z * 2.3;
+          float k = position.x / ${CLOTH_W.toFixed(2)};
+          transformed.z += sin(position.x * 14. - uTime * 4.2 + ph) * .035 * k;
+          transformed.y += sin(position.x * 9. - uTime * 3.1 + ph) * .012 * k;`);
+      };
+      return m;
+    };
+    return {
+      cloth, pole, knob, hit,
+      clothOn: clothMat(true), clothOff: clothMat(false),
+      poleMat: new THREE.MeshStandardMaterial({ color: '#7a5a3e', roughness: .6 }),
+      knobMat: new THREE.MeshStandardMaterial({ color: '#d9a548', metalness: .5, roughness: .35 }),
+      hitMat: new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+    };
+  }, [time]);
+}
+
+/** 깃발 천 그림: 크림색 바탕 + 주황 테두리 + 웃는 호랑이 얼굴 (직접 그린 단순 문양) */
+function emblem(rec: boolean) {
+  const c = document.createElement('canvas'); c.width = 240; c.height = 162; const g = c.getContext('2d')!;
+  const main = rec ? '#e98d35' : '#c9c2b0', dark = rec ? '#3a2a20' : '#8a8273';
+  g.fillStyle = rec ? '#fff6e2' : '#f1ede4'; g.fillRect(0, 0, 240, 162);
+  g.fillStyle = main; g.fillRect(0, 0, 240, 12); g.fillRect(0, 150, 240, 12);
+  const cx = 124, cy = 84, R = 50;
+  // 귀
+  for (const s of [-1, 1]) {
+    g.fillStyle = main; g.beginPath(); g.arc(cx + s * 36, cy - 38, 17, 0, Math.PI * 2); g.fill();
+    g.fillStyle = rec ? '#ffd9c2' : '#e7e1d4'; g.beginPath(); g.arc(cx + s * 36, cy - 38, 9, 0, Math.PI * 2); g.fill();
+  }
+  // 얼굴
+  g.fillStyle = main; g.beginPath(); g.ellipse(cx, cy, R * 1.08, R, 0, 0, Math.PI * 2); g.fill();
+  // 줄무늬
+  g.strokeStyle = dark; g.lineWidth = 6; g.lineCap = 'round';
+  for (const [x0, y0, x1, y1] of [[cx, cy - 48, cx, cy - 30], [cx - 13, cy - 46, cx - 9, cy - 32], [cx + 13, cy - 46, cx + 9, cy - 32],
+    [cx - 54, cy - 6, cx - 38, cy - 2], [cx - 53, cy + 10, cx - 39, cy + 8], [cx + 54, cy - 6, cx + 38, cy - 2], [cx + 53, cy + 10, cx + 39, cy + 8]]) {
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+  }
+  // 주둥이
+  g.fillStyle = '#fffaf0'; g.beginPath(); g.ellipse(cx - 12, cy + 20, 17, 13, 0, 0, Math.PI * 2); g.ellipse(cx + 12, cy + 20, 17, 13, 0, 0, Math.PI * 2); g.fill();
+  // 눈·코·입
+  g.fillStyle = dark;
+  for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 20, cy - 6, 5, 7, 0, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = rec ? '#d9605a' : '#a59c8a'; g.beginPath(); g.moveTo(cx - 8, cy + 9); g.lineTo(cx + 8, cy + 9); g.lineTo(cx, cy + 17); g.closePath(); g.fill();
+  g.strokeStyle = dark; g.lineWidth = 3; g.beginPath(); g.arc(cx - 6, cy + 21, 6, .1 * Math.PI, .9 * Math.PI); g.arc(cx + 6, cy + 21, 6, .1 * Math.PI, .9 * Math.PI); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+
+function Flag({ place, count, showLabel, kit }: { place: Place; count: number; showLabel: boolean; kit: FlagKit }) {
   const [x, z] = project(place.lng, place.lat);
   const [hover, setHover] = useState(false);
   const rec = isRecorded(place);
+  const yaw = useMemo(() => { let h = 0; for (const ch of place.id) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((h % 100) / 100) * .5; }, [place.id]);
   const open = (e?: ThreeEvent<MouseEvent>) => { e?.stopPropagation(); if (e && e.delta > 6) return; openModal({ type: 'place', placeId: place.id }); };
   return (
-    <group position={[x, LAND_H, z]} onClick={open} onPointerOver={(e) => { e.stopPropagation(); setHover(true); document.body.style.cursor = 'pointer'; }} onPointerOut={() => { setHover(false); document.body.style.cursor = ''; }}>
-      <PinMesh recorded={rec} scale={hover ? 1.15 : .85} />
-      {(showLabel || hover) && <Html portal={labelLayer as any} position={[0, 1.4, 0]} center zIndexRange={[30, 0]}>
+    <group position={[x, LAND_H + .04, z]} rotation-y={yaw} scale={hover ? 1.3 : 1} onClick={open}
+      onPointerOver={(e) => { e.stopPropagation(); setHover(true); document.body.style.cursor = 'pointer'; }} onPointerOut={() => { setHover(false); document.body.style.cursor = ''; }}>
+      <mesh geometry={kit.pole} material={kit.poleMat} castShadow />
+      <mesh geometry={kit.knob} material={kit.knobMat} position-y={POLE_H + .02} />
+      <mesh geometry={kit.cloth} material={rec ? kit.clothOn : kit.clothOff} position-y={POLE_H - CLOTH_H / 2 - .02} castShadow />
+      <mesh geometry={kit.hit} material={kit.hitMat} />
+      {(showLabel || hover) && <Html portal={labelLayer as any} position={[0, POLE_H + .38, 0]} center zIndexRange={[30, 0]}>
         <button className={'pin-label' + (rec ? '' : ' pending') + (hover ? ' on' : '')} onClick={() => open()} title={place.name}>
           {rec ? '📷' : '…'} {shortName(place.name)}{count > 1 ? <em>{count}</em> : null}
         </button>
@@ -295,24 +363,6 @@ function Pin({ place, count, showLabel }: { place: Place; count: number; showLab
   );
 }
 const shortName = (n: string) => n.replace(/\s*\(.*\)\s*/, '');
-
-function PinMesh({ recorded, scale = 1 }: { recorded: boolean; scale?: number }) {
-  const ref = useRef<THREE.Group>(null!);
-  const reduced = useStore(settingsStore, (s) => s.reducedMotion);
-  useFrame((s) => { if (!reduced) ref.current.position.y = Math.sin(s.clock.elapsedTime * 2 + ref.current.id) * .05; });
-  const color = recorded ? '#e3a94f' : '#fdf8ec';
-  return (
-    <group scale={scale}>
-      <group ref={ref}>
-        <mesh position={[0, .95, 0]} castShadow><sphereGeometry args={[.28, 20, 14]} /><meshStandardMaterial color={color} roughness={.4} metalness={recorded ? .2 : 0} transparent={!recorded} opacity={recorded ? 1 : .8} /></mesh>
-        <mesh position={[0, .62, 0]} rotation-x={Math.PI} castShadow><coneGeometry args={[.24, .55, 18]} /><meshStandardMaterial color={color} roughness={.4} transparent={!recorded} opacity={recorded ? 1 : .8} /></mesh>
-        <mesh position={[0, .96, .2]}><circleGeometry args={[.15, 18]} /><meshStandardMaterial color={recorded ? '#fffaf0' : '#d9d2bf'} emissive={recorded ? '#fff1c8' : '#000'} emissiveIntensity={.4} /></mesh>
-        {recorded && <pointLight position={[0, 1.2, 0]} color="#ffd38a" intensity={.6} distance={2.2} />}
-      </group>
-      <mesh rotation-x={-Math.PI / 2} position-y={.02}><ringGeometry args={[.12, .2, 20]} /><meshBasicMaterial color={recorded ? '#c98d3b' : '#a9a58f'} transparent opacity={.55} /></mesh>
-    </group>
-  );
-}
 
 /** 책상 위 소품: 여행 수첩, 나침반, 카메라, 탐험가 호랑이 */
 function DeskProps({ winter, christmas, reduced }: { winter: boolean; christmas: boolean; reduced: boolean }) {

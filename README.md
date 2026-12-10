@@ -2,7 +2,7 @@
 
 알리고싶음(@aligo_sifum)의 **3D 대한민국 여행 지도**(메인)와 **빈티지 기차역 포트폴리오 전시관**(지도 위 특별한 건물).
 
-- 메인 지도: Map Concept 05 방향 — 책상 위 미니어처 디오라마, 실제 해안선·시도 경계(Natural Earth) 위에 장소 핀/지역 군집
+- 메인 지도: Map Concept 05 방향 — 책상 위 미니어처 디오라마, 실제 해안선·시군구 경계(통계청 SGIS 가공본) 위에 다녀온 시·군·구를 계절색으로 칠하고, 확대하면 호랑이 깃발로 장소 표시
 - 전시관: Train Concept 01 방향 — 하나의 일자형 역 로비 갤러리, 1인칭 실제 이동, 안내데스크 직원 호랑이
 - 일반 포트폴리오(HTML): `#/portfolio`
 
@@ -71,7 +71,7 @@ npm run validate-data  # public/data/*.json 검사
 - **전시관에 걸기**: `exhibits.json` 의 `items` 에 `{ "id", "stationId": "contest|local|incheon|future", "contentId", "displayOrder", "featured", "curatorNote" }` 추가. 관당 벽면 수용량(공모전 5 / 로컬 3 / 인천 3 / 미래 2)을 넘으면 '전체 작품 보기' 스탠드에서 열람
 - **장소 추가**: `places.json` — `lat/lng`(WGS84), `regionCode`(KR-28 인천 등), `status`: `published | filmed | visited | candidate`
 - **통계**(기록한 장소·게시 영상·시군구)는 데이터에서 자동 계산됩니다. `candidate` 장소와 `draft` 영상은 통계에서 제외
-- `site.json` 의 `showDraftPins: false` 로 하면 확인 중 핀을 지도에서 숨깁니다(공개 전 권장)
+- `site.json` 의 `showDraftPins: false` 로 하면 확인 중 깃발을 지도에서 숨깁니다(공개 전 권장)
 
 ## 네이버 클립 영상 자동 가져오기
 
@@ -141,17 +141,18 @@ npm run validate-data
 - 외부 생성 모델은 해당 서비스의 이용 약관·라이선스(상업적 이용 가능 여부)를 확인하세요.
 
 ## 조작
-- 지도: 드래그 이동, 휠/핀치 확대, 우측 ＋/－/⌂, 지역 군집 클릭 → 확대, 핀 클릭 → 여행 엽서
+- 지도: 드래그 이동, 휠/핀치 확대, 우측 ＋/－/⌂, 다녀온 시·군·구 클릭 → 확대, 깃발 클릭 → 여행 엽서
 - 전시관(1인칭): WASD/방향키 이동(Shift 달리기), 화면 클릭 → 마우스 시선(Pointer Lock; 위로 움직이면 위를 봄), 드래그로도 시선, E/클릭 상세, ESC 닫기/해제. 모바일: 조이스틱 + 드래그 + 상호작용 버튼
 - 출발역 안내데스크: 직원 호랑이가 `profile.json` 의 `tigerLines` 문장을 말풍선으로 랜덤 표시. 카운터의 책자를 클릭/E → 표지가 넘어간 뒤 자기소개 & 경력 책자 팝업
 
 ## 프로젝트 구조
 ```
 public/data/      site · profile · places · contents · exhibits · seasons (.json)  ← 콘텐츠
-public/geo/       korea-provinces.json (Natural Earth 1:10m 시도 경계, 퍼블릭 도메인)
+public/geo/       korea-map.json (메인 지도: 시도·시군구 경계, 아래 출처 참고)
+                  korea-provinces.json (전시관 안 지도: Natural Earth 1:10m 시도 경계, 퍼블릭 도메인)
 public/videos/    직접 올리는 mp4     public/images/  썸네일
 src/data/         타입·로딩·검증·통계·계절·영상 URL 해석
-src/map/          메인 지도 3D 씬 (지형 압출, 숲, 산, 핀/군집, 전시관 섬)
+src/map/          메인 지도 3D 씬 (지형 압출, 숲, 산, 시군구 색칠·호랑이 깃발, 전시관 섬)
 src/station/      전시관 3D (평면 layout.ts, 벽·소품 parts.tsx, 패널 텍스처 art.ts, 씬/플레이어)
 src/three/        공용: 절차적 텍스처, 탐험가 호랑이, 입자, 미니어처 역 건물
 src/ui/           앱/라우팅, 오버레이, 모달·영상 플레이어, 일반 포트폴리오
@@ -162,12 +163,15 @@ src/audio/        계절 BGM 합성기
 ## 에셋 · 라이선스
 | 항목 | 출처 | 라이선스 |
 |---|---|---|
-| 대한민국 시도 경계 | Natural Earth 1:10m admin-1 | 퍼블릭 도메인 |
+| 메인 지도 시도·시군구 경계 | 통계청 SGIS 행정동 경계 → vuski/admdongkor ver20261001 가공본을 시·군·구로 병합·단순화 | CC BY 4.0 (원자료 공공누리 제1유형) |
+| 전시관 안 지도 시도 경계 | Natural Earth 1:10m admin-1 | 퍼블릭 도메인 |
 | 3D 모델(호랑이·역·소품·지형) | 코드로 직접 생성 | 자체 제작 |
 | 텍스처(나무·회벽·종이·카펫) | 캔버스 절차적 생성 | 자체 제작 |
 | BGM | Web Audio 실시간 합성 | 자체 제작 |
 | 글꼴 | Gowun Batang(Google Fonts), Pretendard(jsDelivr) | SIL OFL 1.1 |
 | 참고 이미지(콘셉트 아트, Oops! Tidy Up) | 내부 참고용 | **사이트에 포함하지 않음** |
+
+> 본 데이터는 통계청 통계지리정보서비스(SGIS, https://sgis.kostat.go.kr)에서 공공누리 제1유형으로 개방한 행정동 경계를 가공한 것이며(가공: vuski/admdongkor, https://github.com/vuski/admdongkor), CC BY 4.0으로 배포됩니다.
 
 ## 미확정 / 필요한 자료 (임의로 채우지 않았습니다)
 - 네이버 클립 45편은 가져옴(2026-12-09 기준, 프로필 표시 46편 중 공개 목록에 나온 45편). 인스타그램 전용 영상은 미수집
@@ -179,7 +183,8 @@ src/audio/        계절 BGM 합성기
 - 각 작품의 기획 의도/타깃/역할/과정/결과/배운 점
 
 ## 알려진 한계
-- Natural Earth 1:10m 데이터라 인천 섬 지역 해안선이 단순화되어 있습니다(더 정밀한 지도는 통계청 경계 데이터 사용 가능하나 라이선스 확인 필요)
+- 메인 지도 경계는 2026-10-01 기준 행정동 자료입니다(전남·광주가 '전남광주통합특별시'로 묶여 있음). 작은 섬(5㎢ 미만)은 생략했고, 해안선 밖에 찍힌 장소는 가장 가까운 시·군·구로 칩니다
+- 전시관 안 지도는 Natural Earth 1:10m 데이터라 인천 섬 지역 해안선이 단순화되어 있습니다
 - 해외(세계→국가) 지도 확장은 데이터 구조(`countryCode`)만 준비, 화면 미구현
 - 벌꿀오소리·카피바라 NPC, 봄/여름/가을 전용 소품 에셋은 미구현(색·입자·풍경만 계절 대응)
 - 모델은 절차적 기본 도형 조합입니다. 최종 아트 승인 후 GLB(핸드페인팅) 모델로 교체하면 품질이 크게 올라갑니다
