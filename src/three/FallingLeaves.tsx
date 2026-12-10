@@ -1,18 +1,48 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { maple } from './seasonProps';
 
 /**
- * 가을 단풍잎 흩날림 — 단풍잎 모양(5갈래) 3D 잎이 빙글빙글 돌며 바람에 실려 떨어집니다.
+ * 가을 낙엽 흩날림 — 끝이 뾰족한 둥근 잎(살짝 휘고 가운데 잎맥이 있는)이 빙글빙글 돌며 바람에 실려 떨어집니다.
  * box 영역 안에서 순환. InstancedMesh 하나로 그려 가볍습니다.
  */
-const COLORS = ['#e8862f', '#d65a3a', '#f2b13b', '#c9452f', '#e9a03a'];
+const COLORS = ['#e8862f', '#d65a3a', '#f2b13b', '#c9452f', '#e9a03a', '#b8642e', '#f0c04a', '#dd7a34'];
+
+/** 물든 잎 한 장: 길이 2(끝 뾰족·아래 둥근 타원) + 짧은 잎자루, 옆으로 살짝 오목하게 휨, 가운데 잎맥은 약간 어둡게 */
+let _leaf: THREE.BufferGeometry | null = null;
+function leafGeometry() {
+  if (_leaf) return _leaf;
+  const s = new THREE.Shape();
+  s.moveTo(0, -1);
+  s.bezierCurveTo(.62, -.78, .7, .25, 0, 1);   // 오른쪽 가장자리 → 뾰족한 끝
+  s.bezierCurveTo(-.7, .25, -.62, -.78, 0, -1); // 왼쪽 가장자리 → 아래
+  const g = new THREE.ShapeGeometry(s, 10);
+  // 잎자루
+  const stem = new THREE.PlaneGeometry(.07, .32); stem.translate(0, -1.12, 0);
+  const merged = new THREE.BufferGeometry();
+  // 가운데 잎맥 (잎 위로 아주 살짝 띄운 얇은 띠)
+  const rib = new THREE.PlaneGeometry(.045, 1.75, 1, 8); rib.translate(0, -.08, 0);
+  const parts: [THREE.BufferGeometry, number, number][] = [[g.toNonIndexed(), 1, 0], [stem.toNonIndexed(), .72, 0], [rib.toNonIndexed(), .72, .012]];
+  const pos: number[] = []; const col: number[] = [];
+  for (const [p, shade, lift] of parts) {
+    const a = p.attributes.position;
+    for (let i = 0; i < a.count; i++) {
+      const x = a.getX(i), y = a.getY(i);
+      pos.push(x, y, x * x * .35 + Math.sin((y + 1) * 1.4) * .06 - lift); // 옆으로 오목 + 길이 방향으로 살짝 물결
+      const c = shade * (.92 + (y + 1) * .04);                              // 끝으로 갈수록 살짝 밝게
+      col.push(c, c, c);
+    }
+  }
+  merged.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  merged.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  merged.computeVertexNormals(); merged.rotateX(-Math.PI / 2);
+  _leaf = merged; return merged;
+}
 export function FallingLeaves({ count = 160, box = [40, 14, 40], center = [0, 7, 0], size = .22, speed = 1 }: { count?: number; box?: [number, number, number]; center?: [number, number, number]; size?: number; speed?: number }) {
   const mesh = useRef<THREE.InstancedMesh>(null!);
   const { geo, mat, leaves } = useMemo(() => {
-    const g = maple().clone(); g.scale(size, size * .6, size);
-    const m = new THREE.MeshStandardMaterial({ roughness: .7, side: THREE.DoubleSide });
+    const g = leafGeometry().clone(); g.scale(size * .9, size * .9, size * .9);
+    const m = new THREE.MeshStandardMaterial({ roughness: .75, side: THREE.DoubleSide, vertexColors: true });
     const ls = Array.from({ length: count }, () => ({
       p: new THREE.Vector3((Math.random() - .5) * box[0], (Math.random() - .5) * box[1], (Math.random() - .5) * box[2]),
       fall: .45 + Math.random() * .45, drift: .25 + Math.random() * .35, phase: Math.random() * 6.28,
