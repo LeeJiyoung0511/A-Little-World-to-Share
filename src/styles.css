@@ -86,6 +86,9 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border-radius: 
 .hall-ico { font-size: 22px; }
 .pin-label { white-space: nowrap; padding: 3px 9px; border-radius: 999px; background: rgba(255, 250, 240, .95); border: 1.5px solid #e3a94f; font-size: 12px; font-weight: 600; box-shadow: 0 2px 8px rgba(80, 60, 40, .2); transition: transform .15s; }
 .pin-label.pending { border-style: dashed; border-color: #b8b29a; color: #6f665a; }
+.pin-label.big { font-size: 13px; padding: 4px 11px; border-width: 2px; }
+.district-sec + .district-sec { margin-top: 10px; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
 .pin-label.on { transform: scale(1.1); }
 .pin-label em { font-style: normal; margin-left: 4px; background: #e3a94f; color: #fff; border-radius: 99px; padding: 0 6px; font-size: 11px; }
 .region-tag { white-space: nowrap; padding: 4px 10px; border-radius: 10px; background: rgba(63, 90, 72, .88); color: #fbf3de; font-size: 12.5px; font-weight: 600; }

@@ -46,7 +46,7 @@ settingsStore.subscribe(() => { try { localStorage.setItem(SETTINGS_KEY, JSON.st
 // ---------- 앱 상태 ----------
 export interface MapView { position: [number, number, number]; target: [number, number, number] }
 export interface AppState {
-  modal: null | { type: 'content'; contentId: string; context: 'map' | 'exhibit' } | { type: 'place'; placeId: string } | { type: 'panel'; panel: string } | { type: 'settings' } | { type: 'all' };
+  modal: null | { type: 'content'; contentId: string; context: 'map' | 'exhibit' } | { type: 'place'; placeId: string } | { type: 'district'; name: string; placeIds: string[] } | { type: 'panel'; panel: string } | { type: 'settings' } | { type: 'all' };
   videoPlaying: boolean;
   mapView: MapView | null;
   stationZone: string | null;

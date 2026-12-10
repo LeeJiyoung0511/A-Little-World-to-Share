@@ -6,8 +6,8 @@ import * as THREE from 'three';
 import type { MapControls as MapControlsImpl } from 'three-stdlib';
 import { useData, useSeason } from '../data/context';
 import { appStore, openModal, settingsStore, useStore } from '../data/store';
-import { contentsByPlace, isRecorded } from '../data/derive';
-import type { Place } from '../data/types';
+import { contentsByPlace, hasVideo, isPublished, isRecorded } from '../data/derive';
+import type { Content, Place } from '../data/types';
 import { LAND_H, SEA_Y, loadKoreaMap, polylineSegments, project, provinceGeometry, provinceOutline, sggAt, sggTopGeometry, type KoreaMap } from './geo';
 import { paper, woodFloor } from '../three/textures';
 import { StationBuilding } from '../three/StationBuilding';
@@ -93,7 +93,7 @@ function World({ filter, onEnterStation, apiRef }: { filter: string; onEnterStat
       <group position={[stationPos[0], SEA_Y, stationPos[1]]}>
         <ExhibitionHall onEnter={onEnterStation} christmas={christmas} winter={winter} />
       </group>
-      <Flags places={visiblePlaces} byPlace={byPlace} reduced={reduced} />
+      {map && <Flags places={visiblePlaces} byPlace={byPlace} map={map} reduced={reduced} />}
       <DeskProps winter={winter} christmas={christmas} reduced={reduced} />
       {particles && season.particle !== 'leaf' && <Particles kind={season.particle} count={quality === 'high' ? 380 : 160} box={[46, 16, 40]} center={[0, 8, 0]} size={season.particle === 'snow' ? .2 : .28} speed={reduced ? .4 : 1} />}
       {particles && season.particle === 'leaf' && <FallingLeaves count={quality === 'high' ? 200 : 90} box={[44, 14, 38]} center={[0, 7, 0]} size={.2} speed={reduced ? .4 : 1} />}
@@ -260,7 +260,9 @@ function ExhibitionHall({ onEnter, christmas, winter }: { onEnter: () => void; c
 }
 
 /** 장소 깃발: 멀리서는 숨기고(시·군·구 색으로 표시), 가까이 가면 호랑이 깃발이 꽂힘 */
-function Flags({ places, byPlace, reduced }: { places: Place[]; byPlace: Map<string, any[]>; reduced: boolean }) {
+const BIG_FLAG_VIDEOS = 5;
+/** 시·군·구 영상이 5편 미만이면 장소마다 작은 깃발, 5편 이상이면 큰 깃발 하나 */
+function Flags({ places, byPlace, map, reduced }: { places: Place[]; byPlace: Map<string, Content[]>; map: KoreaMap; reduced: boolean }) {
   const { camera, controls } = useThree() as any;
   const [far, setFar] = useState(true);
   const [close, setClose] = useState(false);
@@ -270,10 +272,24 @@ function Flags({ places, byPlace, reduced }: { places: Place[]; byPlace: Map<str
     const c = d < 12; if (c !== close) setClose(c);
   });
   const kit = useFlagKit(reduced);
+  const groups = useMemo(() => {
+    const m = new Map<string, { sgg: KoreaMap['sggs'][number] | null; places: Place[] }>();
+    for (const p of places) {
+      const [x, z] = project(p.lng, p.lat); const sg = sggAt(x, z, map.sggs); const key = sg?.code ?? 'none:' + p.id;
+      if (!m.has(key)) m.set(key, { sgg: sg, places: [] }); m.get(key)!.places.push(p);
+    }
+    return [...m.entries()].map(([key, g]) => {
+      const vids = new Set<string>();
+      for (const p of g.places) for (const c of byPlace.get(p.id) ?? []) if (isPublished(c) && hasVideo(c)) vids.add(c.id);
+      return { key, ...g, videos: vids.size };
+    });
+  }, [places, byPlace, map]);
   if (far) return null;
   return (
     <group>
-      {places.map((p) => <Flag key={p.id} place={p} count={(byPlace.get(p.id) ?? []).length} showLabel={close} kit={kit} />)}
+      {groups.map((g) => g.videos >= BIG_FLAG_VIDEOS && g.sgg
+        ? <BigFlag key={g.key} name={g.sgg.name} places={g.places} videos={g.videos} kit={kit} />
+        : g.places.map((p) => <Flag key={p.id} place={p} count={(byPlace.get(p.id) ?? []).length} showLabel={close} kit={kit} />))}
     </group>
   );
 }
@@ -359,6 +375,27 @@ function Flag({ place, count, showLabel, kit }: { place: Place; count: number; s
           {rec ? '📷' : '…'} {shortName(place.name)}{count > 1 ? <em>{count}</em> : null}
         </button>
       </Html>}
+    </group>
+  );
+}
+/** 영상이 많은 시·군·구: 큰 깃발 하나 + 이름·영상 수, 누르면 그 지역 장소 목록 */
+function BigFlag({ name, places, videos, kit }: { name: string; places: Place[]; videos: number; kit: FlagKit }) {
+  const [hover, setHover] = useState(false);
+  const pts = places.map((p) => project(p.lng, p.lat));
+  const x = pts.reduce((s, p) => s + p[0], 0) / pts.length, z = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+  const rec = places.some(isRecorded);
+  const open = (e?: ThreeEvent<MouseEvent>) => { e?.stopPropagation(); if (e && e.delta > 6) return; openModal({ type: 'district', name, placeIds: places.map((p) => p.id) }); };
+  return (
+    <group position={[x, LAND_H + .04, z]} scale={hover ? 2.15 : 1.9} onClick={open}
+      onPointerOver={(e) => { e.stopPropagation(); setHover(true); document.body.style.cursor = 'pointer'; }} onPointerOut={() => { setHover(false); document.body.style.cursor = ''; }}>
+      <mesh geometry={kit.pole} material={kit.poleMat} castShadow />
+      <mesh geometry={kit.knob} material={kit.knobMat} position-y={POLE_H + .02} />
+      <mesh geometry={kit.cloth} material={rec ? kit.clothOn : kit.clothOff} position-y={POLE_H - CLOTH_H / 2 - .02} castShadow />
+      <mesh rotation-x={-Math.PI / 2} position-y={.005}><circleGeometry args={[.09, 20]} /><meshStandardMaterial color="#c99b55" roughness={.6} /></mesh>
+      <mesh geometry={kit.hit} material={kit.hitMat} />
+      <Html portal={labelLayer as any} position={[.2, POLE_H + .3, 0]} center zIndexRange={[30, 0]}>
+        <button className={'pin-label big' + (hover ? ' on' : '')} onClick={() => open()}>🐯 {name}<em>영상 {videos}</em></button>
+      </Html>
     </group>
   );
 }

@@ -34,6 +34,7 @@ export function Modals() {
   if (!modal) return null;
   if (modal.type === 'content') return <ContentDetail id={modal.contentId} context={modal.context} />;
   if (modal.type === 'place') return <PlaceCard id={modal.placeId} />;
+  if (modal.type === 'district') return <DistrictCard name={modal.name} placeIds={modal.placeIds} />;
   if (modal.type === 'settings') return <Settings />;
   if (modal.type === 'all') return <AllWorks />;
   return <Panel name={modal.panel} />;
@@ -169,6 +170,35 @@ function PlaceCard({ id }: { id: string }) {
           <a className="btn" href={d.site.links.instagram} target="_blank" rel="noopener noreferrer">인스타그램 ↗</a>
         </div>
       </div>
+    </Shell>
+  );
+}
+
+/** 큰 깃발(영상 5편 이상 시·군·구): 장소별 영상 목록 */
+function DistrictCard({ name, placeIds }: { name: string; placeIds: string[] }) {
+  const d = useData();
+  const byPlace = contentsByPlace(d);
+  const places = placeIds.map((id) => d.places.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p)
+    .sort((a, b) => Number(isRecorded(b)) - Number(isRecorded(a)));
+  // 깃발과 같은 기준: 게시된 영상만 셈
+  const total = new Set(places.flatMap((p) => (byPlace.get(p.id) ?? []).filter((c) => c.status === 'published' && hasVideo(c)).map((c) => c.id))).size;
+  return (
+    <Shell title={name} eyebrow={`${places[0]?.region ?? ''} · 장소 ${places.length}곳 · 영상 ${total}편`}>
+      {places.map((p) => {
+        const list = byPlace.get(p.id) ?? [];
+        return (
+          <section key={p.id} className="district-sec">
+            <h3 className="sub"><button className="linkish" onClick={() => openModal({ type: 'place', placeId: p.id })}>{isRecorded(p) ? '📷' : '✉'} {p.name}</button> <small className="muted">{list.length ? `영상 ${list.length}편` : placeStatusLabel[p.status]}</small></h3>
+            {list.length > 0 && <ul className="work-list">
+              {list.map((c) => { const cat = categoryOf(d, c.category); return (
+                <li key={c.id}><button onClick={() => openModal({ type: 'content', contentId: c.id, context: 'map' })}>
+                  <Thumb c={c} color={cat?.color} />
+                  <span><b>{c.title}</b><small>{cat?.label} · {c.status === 'published' ? '게시' : '자료 준비 중'}</small></span>
+                </button></li>); })}
+            </ul>}
+          </section>
+        );
+      })}
     </Shell>
   );
 }
