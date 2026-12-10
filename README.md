@@ -179,7 +179,7 @@ src/audio/        계절 BGM 합성기
 - 공모전 3건: 출품작과 공모전명은 해시태그로 확인(충남관광숏폼공모전·강화군관광숏폼공모전·신나장숏폼공모전). 수상 여부·등급·연도·상장 자료는 미확인
 - 경력 기간·업무, 지원 동기 (profile.json `career`, `motivation`), 미래관 문구 최종 확인(`visionConfirmed`)
 - 연락처 이메일, 노션 주소, 이력서 PDF (site.json `links`)
-- 전시관 건물 지도 위 위치(현재 충남 앞 서해 위 가상 섬 — `site.json exhibitionBuilding`), 크리스마스 기간, 실제 BGM 음원
+- 전시관 건물 지도 위 위치(현재 인천 서쪽 바다 위 가상 섬 — `site.json exhibitionBuilding`), 크리스마스 기간, 실제 BGM 음원
 - 각 작품의 기획 의도/타깃/역할/과정/결과/배운 점
 
 ## 알려진 한계
