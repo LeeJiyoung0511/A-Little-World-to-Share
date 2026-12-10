@@ -37,7 +37,8 @@ export function loadKoreaMap(): Promise<KoreaMap> {
   };
   mapCached = fetch('./geo/korea-map.json').then((r) => r.json()).then((d) => ({
     provinces: d.sido.map(make),
-    sggs: d.sgg.map((f: any) => ({ ...make(f), sido: f.sido })),
+    // '천안시서북구' → '천안시 서북구'
+    sggs: d.sgg.map((f: any) => ({ ...make(f), name: String(f.name).replace(/^(\S+시)(\S+구)$/, '$1 $2'), sido: f.sido })),
     lines: d.lines.map((l: number[][]) => l.map(([lng, lat]) => project(lng, lat))),
   }));
   return mapCached;

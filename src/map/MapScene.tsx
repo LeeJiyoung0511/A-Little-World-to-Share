@@ -119,7 +119,7 @@ function CameraRig({ apiRef }: { apiRef: React.MutableRefObject<MapApi | null> }
       home: () => { fly.current = { p: HOME_VIEW.position.clone(), t: HOME_VIEW.target.clone() }; },
       zoom: (f) => {
         const c = controls.current; const dir = camera.position.clone().sub(c.target);
-        const len = THREE.MathUtils.clamp(dir.length() * f, 7, 48);
+        const len = THREE.MathUtils.clamp(dir.length() * f, 3.5, 48);
         fly.current = { p: c.target.clone().add(dir.setLength(len)), t: c.target.clone() };
       },
     };
@@ -146,7 +146,7 @@ function CameraRig({ apiRef }: { apiRef: React.MutableRefObject<MapApi | null> }
   return (
     <MapControls
       ref={controls as any} makeDefault enableDamping dampingFactor={.12} screenSpacePanning={false}
-      minDistance={7} maxDistance={48} maxPolarAngle={Math.PI * .36} minPolarAngle={Math.PI * .06}
+      minDistance={3.5} maxDistance={48} maxPolarAngle={Math.PI * .36} minPolarAngle={Math.PI * .06}
       minAzimuthAngle={-Math.PI * .3} maxAzimuthAngle={Math.PI * .3} zoomSpeed={.8}
       onStart={() => { fly.current = null; }}
     />
@@ -263,13 +263,27 @@ function ExhibitionHall({ onEnter, christmas, winter }: { onEnter: () => void; c
 
 /** 장소 깃발: 멀리서는 숨기고(시·군·구 색으로 표시), 가까이 가면 호랑이 깃발이 꽂힘 */
 const BIG_FLAG_VIDEOS = 5;
-/** 시·군·구 영상이 5편 미만이면 장소마다 작은 깃발, 5편 이상이면 큰 깃발 하나 */
+/** 이보다 가까우면 장소별 깃발, 멀면(CLUSTER_DIST 까지) 시·군·구별 깃발 하나 */
+const NEAR_DIST = 11;
+type Zoom = React.MutableRefObject<number>;
+/**
+ * 장소 깃발 3단계
+ *  - 멀리: 시·도(수도권) 장소 수 이름표
+ *  - 중간: 시·군·구마다 깃발 하나 + 장소 수 (영상 5편 이상이면 큰 깃발 + 이름·영상 수)
+ *  - 가까이: 장소별 작은 깃발, 거의 같은 자리면 둥글게 펼침
+ * 깃발은 확대 정도와 상관없이 화면에서 비슷한 크기로 보이도록 카메라 거리에 비례해 크기를 바꿈
+ */
 function Flags({ places, byPlace, map, reduced }: { places: Place[]; byPlace: Map<string, Content[]>; map: KoreaMap; reduced: boolean }) {
   const { camera, controls } = useThree() as any;
-  const [far, setFar] = useState(true);
+  const [level, setLevel] = useState<'far' | 'mid' | 'near'>('far');
+  const [bucket, setBucket] = useState(8);
+  const zoom = useRef(30);
   useFrame(() => {
     const d = controls ? camera.position.distanceTo(controls.target) : 30;
-    const f = d > CLUSTER_DIST; if (f !== far) setFar(f);
+    zoom.current = d;
+    const l = d > CLUSTER_DIST ? 'far' : d > NEAR_DIST ? 'mid' : 'near';
+    if (l !== level) setLevel(l);
+    if (l !== 'far') { const b = l === 'near' ? Math.round(d * 2) / 2 : Math.round(d); if (b !== bucket) setBucket(b); }
   });
   const kit = useFlagKit(reduced);
   const groups = useMemo(() => {
@@ -281,17 +295,60 @@ function Flags({ places, byPlace, map, reduced }: { places: Place[]; byPlace: Ma
     return [...m.entries()].map(([key, g]) => {
       const vids = new Set<string>();
       for (const p of g.places) for (const c of byPlace.get(p.id) ?? []) if (isPublished(c) && hasVideo(c)) vids.add(c.id);
-      return { key, ...g, videos: vids.size };
+      const pts = g.places.map((p) => project(p.lng, p.lat));
+      return { key, ...g, videos: vids.size, x: pts.reduce((s, q) => s + q[0], 0) / pts.length, z: pts.reduce((s, q) => s + q[1], 0) / pts.length };
     });
   }, [places, byPlace, map]);
-  if (far) return <RegionCounts places={places} map={map} />;
-  return (
+  // 화면에서 겹치는 깃발은 서로 살짝 밀어내되 원래 자리 근처에 머물게 함 (간격은 현재 확대 정도에 맞춤)
+  const nearFlags = useMemo(() => {
+    if (level !== 'near') return [];
+    const pts = places.map((p) => { const [x, z] = project(p.lng, p.lat); return { p, x, z, ox: x, oz: z }; });
+    declutter(pts, FLAG_PX * bucket * .55);
+    return pts;
+  }, [level, bucket, places]);
+  const midFlags = useMemo(() => {
+    if (level !== 'mid') return [];
+    const pts = groups.map((g) => ({ g, x: g.x, z: g.z, ox: g.x, oz: g.z, r: g.videos >= BIG_FLAG_VIDEOS ? 3.2 : 1 }));
+    declutter(pts, FLAG_PX * bucket * 1.1);
+    return pts;
+  }, [level, bucket, groups]);
+  if (level === 'far') return <RegionCounts places={places} map={map} />;
+  if (level === 'mid') return (
     <group>
-      {groups.map((g) => g.videos >= BIG_FLAG_VIDEOS && g.sgg
-        ? <BigFlag key={g.key} name={g.sgg.name} places={g.places} videos={g.videos} kit={kit} />
-        : g.places.map((p) => <Flag key={p.id} place={p} count={(byPlace.get(p.id) ?? []).length} kit={kit} />))}
+      {midFlags.map(({ g, x, z }) => <SggFlag key={g.key} name={g.sgg?.name ?? shortName(g.places[0].name)} x={x} z={z} places={g.places} videos={g.videos} big={g.videos >= BIG_FLAG_VIDEOS} kit={kit} zoom={zoom} />)}
     </group>
   );
+  return (
+    <group>
+      {nearFlags.map((f) => <Flag key={f.p.id} place={f.p} x={f.x} z={f.z} ox={f.ox} oz={f.oz} count={(byPlace.get(f.p.id) ?? []).length} kit={kit} zoom={zoom} />)}
+    </group>
+  );
+}
+/** 겹침 풀기: 가까운 점끼리 밀어내고(최소 간격 gap), 원래 위치 쪽으로 조금씩 당김 */
+function declutter(pts: { x: number; z: number; ox: number; oz: number; r?: number }[], gap: number) {
+  // 비스듬한 카메라라 남북(z) 간격이 화면에서 더 좁게 보임 → z 를 늘린 공간에서 계산
+  const K = 1.7;
+  for (const q of pts) { q.z *= K; q.oz *= K; }
+  for (let it = 0; it < 120; it++) {
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+      const a = pts[i], b = pts[j]; let dx = b.x - a.x, dz = b.z - a.z; let d = Math.hypot(dx, dz);
+      const g = gap * ((a.r ?? 1) + (b.r ?? 1)) / 2;
+      if (d >= g) continue;
+      if (d < 1e-5) { const t = (i * 2.399 + j) % (Math.PI * 2); dx = Math.cos(t); dz = Math.sin(t); d = 1; } else { dx /= d; dz /= d; d = Math.hypot(b.x - a.x, b.z - a.z); }
+      const m = (g - d) * .5;
+      a.x -= dx * m; a.z -= dz * m; b.x += dx * m; b.z += dz * m;
+    }
+    for (const q of pts) { q.x += (q.ox - q.x) * .04; q.z += (q.oz - q.z) * .04; }
+  }
+  for (const q of pts) { q.z /= K; q.oz /= K; }
+}
+/** 깃발 크기: 카메라 거리 × 이 값 (화면에서 거의 일정한 크기) */
+const FLAG_PX = .05;
+/** 매 프레임 카메라 거리에 맞춰 크기 조절 */
+function useScreenScale(zoom: Zoom, base: number, hover: boolean) {
+  const ref = useRef<THREE.Group>(null!);
+  useFrame(() => { if (ref.current) ref.current.scale.setScalar(base * zoom.current * (hover ? 1.35 : 1)); });
+  return ref;
 }
 
 type FlagKit = ReturnType<typeof useFlagKit>;
@@ -358,25 +415,30 @@ function emblem(rec: boolean) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
-/** 작은 깃발: 장소 이름은 마우스를 올렸을 때만 (겹침 방지) */
-function Flag({ place, count, kit }: { place: Place; count: number; kit: FlagKit }) {
-  const [x, z] = project(place.lng, place.lat);
+/** 작은 깃발: 장소 이름은 마우스를 올렸을 때만 (겹침 방지). 펼쳐진 경우 실제 위치에 작은 점과 가는 선 */
+function Flag({ place, x, z, ox, oz, count, kit, zoom }: { place: Place; x: number; z: number; ox: number; oz: number; count: number; kit: FlagKit; zoom: Zoom }) {
   const [hover, setHover] = useState(false);
+  const ref = useScreenScale(zoom, FLAG_PX, hover);
   const rec = isRecorded(place);
-  const yaw = useMemo(() => { let h = 0; for (const ch of place.id) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((h % 100) / 100) * .5; }, [place.id]);
+  const moved = Math.hypot(x - ox, z - oz) > .01 * zoom.current;
+  const tie = useMemo(() => moved ? new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(ox, LAND_H + .05, oz), new THREE.Vector3(x, LAND_H + .05, z)]) : null, [moved, x, z, ox, oz]);
   const open = (e?: ThreeEvent<MouseEvent>) => { e?.stopPropagation(); if (e && e.delta > 6) return; openModal({ type: 'place', placeId: place.id }); };
   return (
-    <group position={[x, LAND_H + .04, z]} rotation-y={yaw} scale={hover ? .6 : .4} onClick={open}
-      onPointerOver={(e) => { e.stopPropagation(); setHover(true); document.body.style.cursor = 'pointer'; }} onPointerOut={() => { setHover(false); document.body.style.cursor = ''; }}>
-      <mesh geometry={kit.pole} material={kit.poleMat} castShadow />
-      <mesh geometry={kit.knob} material={kit.knobMat} position-y={POLE_H + .02} />
-      <mesh geometry={kit.cloth} material={rec ? kit.clothOn : kit.clothOff} position-y={POLE_H - CLOTH_H / 2 - .02} castShadow />
-      <mesh geometry={kit.hit} material={kit.hitMat} />
-      {hover && <Html portal={labelLayer as any} position={[0, POLE_H + .38, 0]} center zIndexRange={[30, 0]}>
-        <button className={'pin-label' + (rec ? '' : ' pending') + (hover ? ' on' : '')} onClick={() => open()} title={place.name}>
-          {rec ? '📷' : '…'} {shortName(place.name)}{count > 1 ? <em>{count}</em> : null}
-        </button>
-      </Html>}
+    <group>
+      {tie && <lineSegments geometry={tie}><lineBasicMaterial color="#8a6a48" transparent opacity={.55} /></lineSegments>}
+      {moved && <mesh position={[ox, LAND_H + .052, oz]} rotation-x={-Math.PI / 2}><circleGeometry args={[.0035 * zoom.current, 10]} /><meshBasicMaterial color={rec ? '#c98d3b' : '#a9a58f'} /></mesh>}
+      <group ref={ref} position={[x, LAND_H + .04, z]} onClick={open}
+        onPointerOver={(e) => { e.stopPropagation(); setHover(true); document.body.style.cursor = 'pointer'; }} onPointerOut={() => { setHover(false); document.body.style.cursor = ''; }}>
+        <mesh geometry={kit.pole} material={kit.poleMat} castShadow />
+        <mesh geometry={kit.knob} material={kit.knobMat} position-y={POLE_H + .02} />
+        <mesh geometry={kit.cloth} material={rec ? kit.clothOn : kit.clothOff} position-y={POLE_H - CLOTH_H / 2 - .02} castShadow />
+        <mesh geometry={kit.hit} material={kit.hitMat} />
+        {hover && <Html portal={labelLayer as any} position={[0, POLE_H + .38, 0]} center zIndexRange={[30, 0]}>
+          <button className={'pin-label' + (rec ? '' : ' pending') + ' on'} onClick={() => open()} title={place.name}>
+            {rec ? '📷' : '…'} {shortName(place.name)}{count > 1 ? <em>{count}</em> : null}
+          </button>
+        </Html>}
+      </group>
     </group>
   );
 }
@@ -434,23 +496,33 @@ function RegionCounts({ places, map }: { places: Place[]; map: KoreaMap }) {
   );
 }
 
-/** 영상이 많은 시·군·구: 큰 깃발 하나 + 이름·영상 수, 누르면 그 지역 장소 목록 */
-function BigFlag({ name, places, videos, kit }: { name: string; places: Place[]; videos: number; kit: FlagKit }) {
+/**
+ * 중간 거리: 시·군·구마다 깃발 하나.
+ * 영상 5편 이상이면 큰 깃발 + "🐯 이름 · 영상 N" (누르면 장소·영상 목록), 아니면 작은 깃발 + 장소 수 (누르면 그 시·군·구로 확대)
+ */
+function SggFlag({ name, x, z, places, videos, big, kit, zoom }: { name: string; x: number; z: number; places: Place[]; videos: number; big: boolean; kit: FlagKit; zoom: Zoom }) {
   const [hover, setHover] = useState(false);
-  const pts = places.map((p) => project(p.lng, p.lat));
-  const x = pts.reduce((s, p) => s + p[0], 0) / pts.length, z = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+  const ref = useScreenScale(zoom, big ? FLAG_PX * 1.45 : FLAG_PX, hover);
   const rec = places.some(isRecorded);
-  const open = (e?: ThreeEvent<MouseEvent>) => { e?.stopPropagation(); if (e && e.delta > 6) return; openModal({ type: 'district', name, placeIds: places.map((p) => p.id) }); };
+  const open = (e?: ThreeEvent<MouseEvent>) => {
+    e?.stopPropagation(); if (e && e.delta > 6) return;
+    if (big) { openModal({ type: 'district', name, placeIds: places.map((p) => p.id) }); return; }
+    const t = new THREE.Vector3(x, 0, z);
+    window.dispatchEvent(new CustomEvent('map-fly', { detail: { p: t.clone().add(new THREE.Vector3(0, 5.6, 4.4)), t } }));
+  };
   return (
-    <group position={[x, LAND_H + .04, z]} scale={hover ? .98 : .82} onClick={open}
+    <group ref={ref} position={[x, LAND_H + .04, z]} onClick={open}
       onPointerOver={(e) => { e.stopPropagation(); setHover(true); document.body.style.cursor = 'pointer'; }} onPointerOut={() => { setHover(false); document.body.style.cursor = ''; }}>
       <mesh geometry={kit.pole} material={kit.poleMat} castShadow />
       <mesh geometry={kit.knob} material={kit.knobMat} position-y={POLE_H + .02} />
       <mesh geometry={kit.cloth} material={rec ? kit.clothOn : kit.clothOff} position-y={POLE_H - CLOTH_H / 2 - .02} castShadow />
-      <mesh rotation-x={-Math.PI / 2} position-y={.005}><circleGeometry args={[.09, 20]} /><meshStandardMaterial color="#c99b55" roughness={.6} /></mesh>
       <mesh geometry={kit.hit} material={kit.hitMat} />
-      <Html portal={labelLayer as any} position={[.2, POLE_H + .3, 0]} center zIndexRange={[30, 0]}>
-        <button className={'pin-label big' + (hover ? ' on' : '')} onClick={() => open()}>🐯 {name}<em>영상 {videos}</em></button>
+      <Html portal={labelLayer as any} position={big ? [.2, POLE_H + .3, 0] : [.2, POLE_H + .2, 0]} center zIndexRange={[30, 0]}>
+        {big
+          ? <button className={'pin-label big' + (hover ? ' on' : '')} onClick={() => open()}>🐯 {name}<em>영상 {videos}</em></button>
+          : <button className={'flag-count' + (rec ? '' : ' pending') + (hover ? ' on' : '')} onClick={() => open()} title={`${name} · 장소 ${places.length}곳`}>
+              <b>{places.length}</b>{hover && <span>{name}</span>}
+            </button>}
       </Html>
     </group>
   );
