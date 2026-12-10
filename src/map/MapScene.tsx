@@ -23,6 +23,8 @@ import { GRASS, SeasonGrass } from './Grass';
 const labelLayer = { get current() { return document.getElementById('map-labels') as HTMLElement; } };
 export const HOME_VIEW = { position: new THREE.Vector3(-1.2, 24, 19), target: new THREE.Vector3(-2.2, 0, 1.2) };
 const CLUSTER_DIST = 24;
+/** 지도 호랑이 섬 위치 (육지에서 조금 떨어진 동해 위) */
+const TIGER_X = 9.2, TIGER_Z = 6.9;
 
 export interface MapApi { flyTo: (pos: THREE.Vector3, target: THREE.Vector3) => void; home: () => void; zoom: (f: number) => void }
 
@@ -74,7 +76,7 @@ function World({ filter, onEnterStation, apiRef }: { filter: string; onEnterStat
   const b = data.site.exhibitionBuilding;
   const stationPos = project(b.lng, b.lat);
   // 바다 거품이 둘러쌀 작은 섬: 전시관 섬, 지도 호랑이 섬
-  const islets = useMemo<Islet[]>(() => [{ x: stationPos[0], z: stationPos[1], rx: 2.05, rz: 2.05 * .76 }, { x: 8.3, z: 5.2, rx: 1.45, rz: 1.45 }], [stationPos[0], stationPos[1]]);
+  const islets = useMemo<Islet[]>(() => [{ x: stationPos[0], z: stationPos[1], rx: 2.05, rz: 2.05 * .76 }, { x: TIGER_X, z: TIGER_Z, rx: 1.45, rz: 1.45 }], [stationPos[0], stationPos[1]]);
 
   return (
     <>
@@ -252,7 +254,7 @@ function ExhibitionHall({ onEnter, christmas, winter }: { onEnter: () => void; c
       <Html portal={labelLayer as any} position={[0, 2.85, 0]} center zIndexRange={[20, 0]}>
         <button className={'hall-label' + (hover ? ' on' : '')} onClick={onEnter}>
           <span className="hall-ico" aria-hidden>🚉</span>
-          <span><b>{t('map.hall.title')}</b><small>{t('map.hall.sub')}</small></span>
+          <span><b>{t('map.hall.title')}</b>{t('map.hall.sub') ? <small>{t('map.hall.sub')}</small> : null}</span>
         </button>
       </Html>
     </group>
@@ -378,12 +380,14 @@ function Flag({ place, count, showLabel, kit }: { place: Place; count: number; s
     </group>
   );
 }
-/** 멀리서: 시·도별 장소 수 (인천·서울·경기처럼 붙어 있어도 따로, 이름표가 겹치지 않게 벌려 놓고 실선으로 연결) */
+/** 서울·인천·경기는 멀리서 '수도권' 하나로 묶음 */
+const CAPITAL = new Set(['KR-11', 'KR-28', 'KR-41']);
+/** 멀리서: 시·도별 장소 수 (서울·인천·경기는 수도권으로 묶음, 이름표가 겹치면 벌려 놓고 실선으로 연결) */
 function RegionCounts({ places, map }: { places: Place[]; map: KoreaMap }) {
   const items = useMemo(() => {
     const m = new Map<string, { pts: [number, number][]; n: number; rec: number }>();
     for (const p of places) {
-      const [x, z] = project(p.lng, p.lat); const code = sggAt(x, z, map.sggs)?.sido ?? p.regionCode;
+      const [x, z] = project(p.lng, p.lat); const sido = sggAt(x, z, map.sggs)?.sido ?? p.regionCode; const code = CAPITAL.has(sido) ? 'capital' : sido;
       if (!m.has(code)) m.set(code, { pts: [], n: 0, rec: 0 });
       const g = m.get(code)!; g.pts.push([x, z]); g.n++; if (isRecorded(p)) g.rec++;
     }
@@ -391,7 +395,7 @@ function RegionCounts({ places, map }: { places: Place[]; map: KoreaMap }) {
     const short = (n: string) => SHORT[n] ?? n.replace(/(특별자치도|특별자치시|광역시|특별시)$/, '');
     const list = [...m.entries()].map(([code, g]) => {
       const x = g.pts.reduce((s, p) => s + p[0], 0) / g.n, z = g.pts.reduce((s, p) => s + p[1], 0) / g.n;
-      return { code, name: short(map.provinces.find((p) => p.code === code)?.name ?? code), n: g.n, rec: g.rec, x, z, lx: x, lz: z };
+      return { code, name: code === 'capital' ? '수도권' : short(map.provinces.find((p) => p.code === code)?.name ?? code), n: g.n, rec: g.rec, x, z, lx: x, lz: z };
     }).sort((a, b) => b.n - a.n);
     // 이름표끼리 가까우면 장소가 적은 쪽을 동쪽(바다 반대편)으로 밀어냄. 모든 이름표는 서쪽 전시관 표지판을 피해 살짝 동쪽에 둠
     const MIN = 3.4;
@@ -489,12 +493,12 @@ function DeskProps({ winter, christmas, reduced }: { winter: boolean; christmas:
         <mesh position={[.9, .85, 0]}><boxGeometry args={[.5, .2, .5]} /><meshStandardMaterial color="#c99b55" metalness={.6} roughness={.3} /></mesh>
       </group>
       {/* 탐험가 호랑이 (안내 마스코트) */}
-      <mesh position={[8.3, SEA_Y + .05, 5.2]} castShadow receiveShadow><cylinderGeometry args={[1.25, 1.45, .4, 9]} /><meshStandardMaterial color="#efe0c4" roughness={1} flatShading /></mesh>
-      <mesh position={[8.3, SEA_Y + .27, 5.2]} receiveShadow><cylinderGeometry args={[1.2, 1.25, .06, 9]} /><meshStandardMaterial color={winter ? '#e9efe8' : '#a7c08d'} roughness={1} flatShading /></mesh>
-      <group position={[8.3, SEA_Y + .3, 5.2]} rotation-y={-.35}>
+      <mesh position={[TIGER_X, SEA_Y + .05, TIGER_Z]} castShadow receiveShadow><cylinderGeometry args={[1.25, 1.45, .4, 9]} /><meshStandardMaterial color="#efe0c4" roughness={1} flatShading /></mesh>
+      <mesh position={[TIGER_X, SEA_Y + .27, TIGER_Z]} receiveShadow><cylinderGeometry args={[1.2, 1.25, .06, 9]} /><meshStandardMaterial color={winter ? '#e9efe8' : '#a7c08d'} roughness={1} flatShading /></mesh>
+      <group position={[TIGER_X, SEA_Y + .3, TIGER_Z]} rotation-y={-.35}>
         <TigerModel url={data.site.mascotModels?.[season.id] || undefined} height={2.4} talk={data.site.mascotModels?.talk ?? [0.2, 4.4]} walking={walk} outfit={season.id} reducedMotion={reduced} wave />
       </group>
-      <SpeechBubble lines={data.profile.mapTigerLines ?? []} order="sequence" position={[7.6, SEA_Y + 3.35, 5.2]} distanceFactor={null} maxDist={80} className="map" />
+      <SpeechBubble lines={data.profile.mapTigerLines ?? []} order="sequence" position={[TIGER_X - .7, SEA_Y + 3.35, TIGER_Z]} distanceFactor={null} maxDist={80} className="map" />
     </group>
   );
 }

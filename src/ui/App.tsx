@@ -102,7 +102,10 @@ export function TopBar({ mode }: { mode: 'map' | 'station' | 'page' }) {
       <nav className="top-actions" aria-label="주요 메뉴">
         {mode !== 'station' && <a className="pill primary" href="#/station">{t('nav.recruit')}</a>}
         {mode === 'station' && <a className="pill primary" href="#/">{t('nav.back')}</a>}
-        <a className="pill" href="#/portfolio">{t('nav.portfolio')}</a>
+        {/* 노션 주소(site.json links.notion)가 있으면 노션으로, 아직 없으면 사이트 안 포트폴리오 페이지로 */}
+        {d.site.links.notion
+          ? <a className="pill" href={d.site.links.notion} target="_blank" rel="noopener noreferrer">{t('nav.portfolio')}</a>
+          : <a className="pill" href="#/portfolio">{t('nav.portfolio')}</a>}
         <button className="pill icon" onClick={() => openModal({ type: 'all' })} aria-label="전체 작품 목록">▦<span className="hide-s">{t('nav.works')}</span></button>
         <button className="pill icon" onClick={() => settingsStore.set({ sound: !sound })} aria-pressed={sound} aria-label={sound ? '음악 끄기' : '음악 켜기'}>{sound ? '♪' : '🔇'}</button>
         <button className="pill icon" onClick={() => openModal({ type: 'settings' })} aria-label="환경 설정">⚙</button>

@@ -6,9 +6,9 @@ import { useData } from './context';
  */
 export const TEXT_DEFS: { key: string; group: string; label: string; def: string; multi?: boolean }[] = [
   // 상단 메뉴
-  { key: 'nav.recruit', group: '상단 메뉴', label: '전시관 입장 버튼', def: '🚉 채용·협업 포트폴리오' },
+  { key: 'nav.recruit', group: '상단 메뉴', label: '전시관 입장 버튼', def: '🚉 포트폴리오' },
   { key: 'nav.back', group: '상단 메뉴', label: '지도 복귀 버튼', def: '🗺 지도로 돌아가기' },
-  { key: 'nav.portfolio', group: '상단 메뉴', label: '일반 포트폴리오 버튼', def: '일반 포트폴리오' },
+  { key: 'nav.portfolio', group: '상단 메뉴', label: '노션 포트폴리오 버튼', def: '노션 포트폴리오' },
   { key: 'nav.works', group: '상단 메뉴', label: '작품 목록 버튼', def: ' 작품' },
   // 지도
   { key: 'map.eyebrow', group: '메인 지도', label: '수첩 머리말', def: 'MY TRAVEL MAP' },
@@ -23,7 +23,7 @@ export const TEXT_DEFS: { key: string; group: string; label: string; def: string
   { key: 'map.legend.empty', group: '메인 지도', label: '범례: 빈 지역', def: '아직 기록이 없는 시·군·구' },
   { key: 'map.legend.hall', group: '메인 지도', label: '범례: 전시관', def: '포트폴리오 전시관 (가상 공간)' },
   { key: 'map.hall.title', group: '메인 지도', label: '전시관 이름표', def: '포트폴리오 전시회 입장' },
-  { key: 'map.hall.sub', group: '메인 지도', label: '전시관 이름표 아랫줄', def: '가상 전시관 · 실제 시설이 아닙니다' },
+  { key: 'map.hall.sub', group: '메인 지도', label: '전시관 이름표 아랫줄', def: '' },
   { key: 'map.tip.title', group: '메인 지도', label: '첫 안내 제목', def: '반가워요! 탐험가 호랑이예요.' },
   { key: 'map.tip.body', group: '메인 지도', label: '첫 안내 내용', def: '드래그로 지도를 이동하고, 휠·핀치로 확대해 보세요. 핀을 누르면 여행 엽서가 열려요. 서해의 기차역은 포트폴리오 전시관 입구예요.', multi: true },
   { key: 'map.tip.enter', group: '메인 지도', label: '첫 안내: 입장 버튼', def: '전시관 바로 입장' },
