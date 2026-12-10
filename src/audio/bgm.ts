@@ -52,11 +52,30 @@ class Bgm {
   duck(d: boolean) { this.ducked = d; this.applyGain(); }
   private stopSynth() { clearInterval(this.timer); this.timer = 0; }
   private stopFile() { if (this.fileEl) { this.fileEl.pause(); this.fileEl = null; } this.current = ''; }
+  private fadeOut(el: HTMLAudioElement) {
+    const v0 = el.volume, t0 = performance.now();
+    const f = () => { const k = Math.min(1, (performance.now() - t0) / 900); el.volume = v0 * (1 - k); if (k < 1) requestAnimationFrame(f); else el.pause(); };
+    requestAnimationFrame(f);
+  }
+  private fadeIn(el: HTMLAudioElement) {
+    const t0 = performance.now();
+    const f = () => { if (el !== this.fileEl) return; const k = Math.min(1, (performance.now() - t0) / 900); el.volume = Math.min(1, this.target() / .32) * k; if (k < 1) requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  }
   private current = '';
   private async playFile(path: string) {
-    const url = path;
     if (!this.on) return;
-    if (!this.fileEl || this.current !== path) { this.stopFile(); this.current = path; this.fileEl = new Audio(url); this.fileEl.loop = true; }
+    if (!this.fileEl || this.current !== path) {
+      // 곡을 바꿀 때: 지금 재생 위치를 이어받아 새 곡도 같은 위치에서 시작하고, 이전 곡은 서서히 줄임
+      const old = this.fileEl, pos = old && !old.paused ? old.currentTime : 0;
+      if (old) this.fadeOut(old);
+      this.current = path; const el = new Audio(path); el.loop = true; this.fileEl = el;
+      if (pos > 0) {
+        const seek = () => { if (el.duration > 0) el.currentTime = pos % el.duration; };
+        if (el.readyState >= 1) seek(); else el.addEventListener('loadedmetadata', seek, { once: true });
+        el.volume = 0; this.fadeIn(el);
+      }
+    }
     this.applyGain();
     this.fileEl.play().catch(() => this.waitForGesture());
   }
