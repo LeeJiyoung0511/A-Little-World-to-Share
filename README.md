@@ -19,7 +19,7 @@ npm run validate-data  # public/data/*.json 검사
 `dist/` 폴더를 그대로 정적 호스팅에 올리면 됩니다 (`base: './'` 이라 하위 경로도 OK, 해시 라우팅이라 서버 설정 불필요).
 - **Netlify**: dist 폴더를 app.netlify.com/drop 에 드래그
 - **Vercel**: `npx vercel` (Build: `npm run build`, Output: `dist`)
-- **GitHub Pages**: dist 내용을 gh-pages 브랜치로 푸시
+- **GitHub Pages (자동)**: `.github/workflows/deploy.yml` — main 에 push 하면 빌드 후 자동 배포. 처음 한 번 Settings → Pages → Source 를 "GitHub Actions" 로 선택. 주소: https://leejiyoung0511.github.io/A-Little-World-to-Share/
 
 ## 주소(라우트)
 
