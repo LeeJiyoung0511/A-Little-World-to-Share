@@ -5,7 +5,7 @@ import { signTexture, plaster } from './textures';
 
 /** 지도 위 미니어처 '포트폴리오 전시회' 기차역 건물 (가상 공간) */
 export function StationBuilding({ christmas = false, winter = false, hovered = false }: { christmas?: boolean; winter?: boolean; hovered?: boolean }) {
-  const sign = useMemo(() => signTexture({ w: 512, h: 200, bg: '#3f5a48', border: '#e8c58a', title: '포트폴리오 전시회', sub: 'PORTFOLIO EXHIBITION', titleSize: 64, subSize: 30 }), []);
+  const sign = useMemo(() => signTexture({ w: 512, h: 200, bg: '#3f5a48', border: '#e8c58a', title: '전시회', sub: 'PORTFOLIO EXHIBITION', titleSize: 64, subSize: 30 }), []);
   const wall = useMemo(() => { const t = plaster([1, 1]); return t; }, []);
   const clockTex = useMemo(() => clockFace(), []);
   const train = useRef<THREE.Group>(null!);
