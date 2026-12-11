@@ -287,7 +287,7 @@ function InfoDesk({ onOpenBooklet }: { onOpenBooklet: () => void }) {
       <group position={[-5.75, 0, Z]} rotation-y={Math.PI / 2}>
         <TigerModel url={data.site.mascotModels?.[season.id] || undefined} height={2.25} talk={data.site.mascotModels?.talk ?? [0.2, 4.4]} walking={idle} outfit={season.id} reducedMotion={reduced} wave />
       </group>
-      <SpeechBubble lines={data.profile.tigerLines ?? [data.profile.intro]} position={[-5.6, 2.6, Z]} />
+      <SpeechBubble lines={data.profile.tigerLines ?? [data.profile.intro]} order="sequence" position={[-5.6, 2.6, Z]} />
       {/* 앞 카운터 (가운데 낮은 부분에 책자) */}
       <group position={[-4.75, 0, Z]}>
         <mesh position={[0, .52, 0]} material={m.wood} castShadow receiveShadow><boxGeometry args={[.55, 1.04, 3.4]} /></mesh>
