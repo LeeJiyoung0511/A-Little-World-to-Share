@@ -104,7 +104,7 @@ function World({ filter, onEnterStation, apiRef }: { filter: string; onEnterStat
       <group position={[stationPos[0], SEA_Y, stationPos[1]]}>
         <ExhibitionHall onEnter={onEnterStation} christmas={christmas} winter={winter} showLabel={!focus} />
       </group>
-      {map && !focus && <Flags places={visiblePlaces} byPlace={byPlace} map={map} reduced={reduced} onPick={openFocus} />}
+      {map && !focus && <Flags places={visiblePlaces} byPlace={byPlace} map={map} reduced={reduced} />}
       {map && <FocusView map={map} places={data.places} byPlace={byPlace} seasonLand={GRASS[toSeasonKey(season.id)].land} reduced={reduced} />}
       <DeskProps winter={winter} christmas={christmas} reduced={reduced} showBubble={!focus} />
       {particles && season.particle !== 'leaf' && <Particles kind={season.particle} count={quality === 'high' ? 380 : 160} box={[46, 16, 40]} center={[0, 8, 0]} size={season.particle === 'snow' ? .2 : .28} speed={reduced ? .4 : 1} />}
@@ -280,7 +280,7 @@ const NEAR_DIST = 11;
  *  - 중간: 시·군·구마다 깃발 하나 (영상 5편 이상이면 큰 깃발 + 이름, 제자리 고정)
  *  - 가까이: 장소별 작은 깃발, 거의 같은 자리면 둥글게 펼침
  */
-function Flags({ places, byPlace, map, reduced, onPick }: { places: Place[]; byPlace: Map<string, Content[]>; map: KoreaMap; reduced: boolean; onPick: (sg: Sgg) => void }) {
+function Flags({ places, byPlace, map, reduced }: { places: Place[]; byPlace: Map<string, Content[]>; map: KoreaMap; reduced: boolean }) {
   const { camera, controls } = useThree() as any;
   const [level, setLevel] = useState<'far' | 'mid' | 'near'>('far');
   useFrame(() => {
@@ -318,12 +318,12 @@ function Flags({ places, byPlace, map, reduced, onPick }: { places: Place[]; byP
   if (level === 'far') return <RegionCounts places={places} map={map} />;
   if (level === 'mid') return (
     <group>
-      {midFlags.map(({ g, x, z }) => <SggFlag key={g.key} name={g.sgg?.name ?? shortName(g.places[0].name)} x={x} z={z} places={g.places} videos={g.videos} big={g.videos >= BIG_FLAG_VIDEOS} kit={kit} onPick={g.sgg ? () => onPick(g.sgg!) : undefined} />)}
+      {midFlags.map(({ g, x, z }) => <SggFlag key={g.key} name={g.sgg?.name ?? shortName(g.places[0].name)} x={x} z={z} places={g.places} videos={g.videos} big={g.videos >= BIG_FLAG_VIDEOS} kit={kit} />)}
     </group>
   );
   return (
     <group>
-      {nearFlags.map((f) => <Flag key={f.p.id} place={f.p} x={f.x} z={f.z} ox={f.ox} oz={f.oz} count={(byPlace.get(f.p.id) ?? []).length} kit={kit} />)}
+      {nearFlags.map((f) => <Flag key={f.p.id} place={f.p} x={f.x} z={f.z} ox={f.ox} oz={f.oz} kit={kit} />)}
     </group>
   );
 }
@@ -347,13 +347,8 @@ function declutter(pts: { x: number; z: number; ox: number; oz: number; r?: numb
   }
   for (const q of pts) { q.z /= K; q.oz /= K; }
 }
-/** 깃발 크기 (작은 깃발 / 큰 깃발), 마우스를 올리면 1.35배 */
+/** 깃발 크기 (작은 깃발 / 큰 깃발) */
 const FLAG_SMALL = .4, FLAG_BIG = .82;
-function useFlagScale(base: number, hover: boolean) {
-  const ref = useRef<THREE.Group>(null!);
-  useFrame(() => { if (ref.current) ref.current.scale.setScalar(base * (hover ? 1.35 : 1)); });
-  return ref;
-}
 
 type FlagKit = ReturnType<typeof useFlagKit>;
 const CLOTH_W = .4, CLOTH_H = .27, POLE_H = .72;
@@ -419,29 +414,19 @@ function emblem(rec: boolean) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
-/** 작은 깃발: 장소 이름은 마우스를 올렸을 때만 (겹침 방지). 펼쳐진 경우 실제 위치에 작은 점과 가는 선 */
-function Flag({ place, x, z, ox, oz, count, kit }: { place: Place; x: number; z: number; ox: number; oz: number; count: number; kit: FlagKit }) {
-  const [hover, setHover] = useState(false);
-  const ref = useFlagScale(FLAG_SMALL, hover);
+/** 작은 깃발: 지도에서는 표시만 (이름·클릭은 지역을 눌러 강조 보기에서). 펼쳐진 경우 실제 위치에 작은 점과 가는 선 */
+function Flag({ place, x, z, ox, oz, kit }: { place: Place; x: number; z: number; ox: number; oz: number; kit: FlagKit }) {
   const rec = isRecorded(place);
   const moved = Math.hypot(x - ox, z - oz) > .06;
   const tie = useMemo(() => moved ? new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(ox, LAND_H + .05, oz), new THREE.Vector3(x, LAND_H + .05, z)]) : null, [moved, x, z, ox, oz]);
-  const open = (e?: ThreeEvent<MouseEvent>) => { e?.stopPropagation(); if (e && e.delta > 6) return; openModal({ type: 'place', placeId: place.id }); };
   return (
     <group>
       {tie && <lineSegments geometry={tie}><lineBasicMaterial color="#8a6a48" transparent opacity={.55} /></lineSegments>}
       {moved && <mesh position={[ox, LAND_H + .052, oz]} rotation-x={-Math.PI / 2}><circleGeometry args={[.022, 10]} /><meshBasicMaterial color={rec ? '#c98d3b' : '#a9a58f'} /></mesh>}
-      <group ref={ref} position={[x, LAND_H + .04, z]} onClick={open}
-        onPointerOver={(e) => { e.stopPropagation(); setHover(true); document.body.style.cursor = 'pointer'; }} onPointerOut={() => { setHover(false); document.body.style.cursor = ''; }}>
+      <group position={[x, LAND_H + .04, z]} scale={FLAG_SMALL}>
         <mesh geometry={kit.pole} material={kit.poleMat} castShadow />
         <mesh geometry={kit.knob} material={kit.knobMat} position-y={POLE_H + .02} />
         <mesh geometry={kit.cloth} material={rec ? kit.clothOn : kit.clothOff} position-y={POLE_H - CLOTH_H / 2 - .02} castShadow />
-        <mesh geometry={kit.hit} material={kit.hitMat} />
-        {hover && <Html portal={labelLayer as any} position={[0, POLE_H + .38, 0]} center zIndexRange={[30, 0]}>
-          <button className={'pin-label' + (rec ? '' : ' pending') + ' on'} onClick={() => open()} title={place.name}>
-            {rec ? '📷' : '…'} {shortName(place.name)}{count > 1 ? <em>{count}</em> : null}
-          </button>
-        </Html>}
       </group>
     </group>
   );
@@ -501,32 +486,19 @@ function RegionCounts({ places, map }: { places: Place[]; map: KoreaMap }) {
 }
 
 /**
- * 중간 거리: 시·군·구마다 깃발 하나.
- * 영상 5편 이상이면 큰 깃발 + "🐯 이름" (누르면 장소·영상 목록), 아니면 작은 깃발 (마우스를 올리면 이름, 누르면 그 시·군·구로 확대)
+ * 중간 거리: 시·군·구마다 깃발 하나 (표시만, 클릭은 아래 땅이 받아 강조 보기를 엶).
+ * 영상 5편 이상이면 큰 깃발 + "🐯 이름 · 영상 N" 이름표
  */
-function SggFlag({ name, x, z, places, videos, big, kit, onPick }: { name: string; x: number; z: number; places: Place[]; videos: number; big: boolean; kit: FlagKit; onPick?: () => void }) {
-  const [hover, setHover] = useState(false);
-  const ref = useFlagScale(big ? FLAG_BIG : FLAG_SMALL, hover);
+function SggFlag({ name, x, z, places, videos, big, kit }: { name: string; x: number; z: number; places: Place[]; videos: number; big: boolean; kit: FlagKit }) {
   const rec = places.some(isRecorded);
-  const open = (e?: ThreeEvent<MouseEvent>) => {
-    e?.stopPropagation(); if (e && e.delta > 6) return;
-    if (onPick) { onPick(); return; }
-    if (big) { openModal({ type: 'district', name, placeIds: places.map((p) => p.id) }); return; }
-    const t = new THREE.Vector3(x, 0, z);
-    window.dispatchEvent(new CustomEvent('map-fly', { detail: { p: t.clone().add(new THREE.Vector3(0, 5.6, 4.4)), t } }));
-  };
   return (
-    <group ref={ref} position={[x, LAND_H + .04, z]} onClick={open}
-      onPointerOver={(e) => { e.stopPropagation(); setHover(true); document.body.style.cursor = 'pointer'; }} onPointerOut={() => { setHover(false); document.body.style.cursor = ''; }}>
+    <group position={[x, LAND_H + .04, z]} scale={big ? FLAG_BIG : FLAG_SMALL}>
       <mesh geometry={kit.pole} material={kit.poleMat} castShadow />
       <mesh geometry={kit.knob} material={kit.knobMat} position-y={POLE_H + .02} />
       <mesh geometry={kit.cloth} material={rec ? kit.clothOn : kit.clothOff} position-y={POLE_H - CLOTH_H / 2 - .02} castShadow />
-      <mesh geometry={kit.hit} material={kit.hitMat} />
-      <Html portal={labelLayer as any} position={big ? [.2, POLE_H + .3, 0] : [.2, POLE_H + .2, 0]} center zIndexRange={[30, 0]}>
-        {big
-          ? <button className={'pin-label big' + (hover ? ' on' : '')} onClick={() => open()}>🐯 {name}<em>영상 {videos}</em></button>
-          : hover ? <button className={'pin-label' + (rec ? '' : ' pending') + ' on'} onClick={() => open()}>{name}</button> : null}
-      </Html>
+      {big && <Html portal={labelLayer as any} position={[.2, POLE_H + .3, 0]} center style={{ pointerEvents: 'none' }} zIndexRange={[30, 0]}>
+        <div className="pin-label big">🐯 {name}<em>영상 {videos}</em></div>
+      </Html>}
     </group>
   );
 }
